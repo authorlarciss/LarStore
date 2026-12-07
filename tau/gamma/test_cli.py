@@ -136,3 +136,44 @@ def test_context_includes_active_pins_only(
     listed = capsys.readouterr().out
     assert "новое" in listed
     assert "старое" not in listed
+
+
+def test_turn_add_and_line(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    run(tmp_path, "init")
+    run(tmp_path, "session", "new", "--role", "work", "--cwd", str(tmp_path), "--id", "s_x")
+    assert run(tmp_path, "turn", "add", "s_x", "--text", "вопрос") == 0
+    assert (
+        run(
+            tmp_path,
+            "turn",
+            "add",
+            "s_x",
+            "--text",
+            "ответ",
+            "--author",
+            "agent",
+            "--frame",
+            "ctx-1@a",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert run(tmp_path, "line", "s_x") == 0
+    output = capsys.readouterr().out
+    assert "1u" in output and "2a" in output
+
+
+def test_agent_turn_requires_frame(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    run(tmp_path, "init")
+    run(tmp_path, "session", "new", "--role", "work", "--cwd", str(tmp_path), "--id", "s_x")
+    capsys.readouterr()
+    assert run(tmp_path, "turn", "add", "s_x", "--text", "ответ", "--author", "agent") == 2
+    assert "frame" in capsys.readouterr().err
+
+
+def test_line_on_empty_session(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    run(tmp_path, "init")
+    run(tmp_path, "session", "new", "--role", "work", "--cwd", str(tmp_path), "--id", "s_x")
+    capsys.readouterr()
+    assert run(tmp_path, "line", "s_x") == 0
+    assert "турнов нет" in capsys.readouterr().out

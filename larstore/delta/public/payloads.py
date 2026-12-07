@@ -12,6 +12,7 @@ from typing import Any
 
 from larstore.psi.contracts.alpha import (
     ClientId,
+    DynAuthor,
     DynTurn,
     Effect,
     EffectKind,
@@ -59,6 +60,7 @@ def dyn_payload(turn: DynTurn) -> dict[str, Any]:
         "dyn_id": str(turn.id),
         "static_turn_id": str(turn.static_turn_id),
         "covers": [turn.covers_from, turn.covers_to],
+        "author": str(turn.author),
         "supersedes": str(turn.supersedes) if turn.supersedes is not None else None,
         "dyn_parent": str(turn.dyn_parent) if turn.dyn_parent is not None else None,
         "text": turn.text,
@@ -76,6 +78,7 @@ def dyn_from(record: LogRecord, session_id: SessionId) -> DynTurn:
         covers_from=int(covers[0]),
         covers_to=int(covers[1]),
         text=payload["text"],
+        author=DynAuthor(payload["author"]),
         supersedes=payload.get("supersedes"),
         dyn_parent=payload.get("dyn_parent"),
         created_at=record.at,

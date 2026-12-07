@@ -31,6 +31,10 @@ class Kind(StrEnum):
     ERROR = "error"
 
 
+#: Виды записей, содержащих турн.
+TURN_KINDS: frozenset[Kind] = frozenset({Kind.TURN_USER, Kind.TURN_AGENT})
+
+
 class LogRecord(BaseModel):
     """Одна строка лога."""
 

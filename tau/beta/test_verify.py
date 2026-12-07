@@ -33,10 +33,22 @@ def user_turn(turn_id: str = "t_1", **overrides: Any) -> alpha.Turn:
 
 
 def test_clean_log_has_no_problems() -> None:
+    turn = user_turn()
+    covered = alpha.DynTurn(
+        id=alpha.DynId("d_1"),
+        session_id=S1,
+        static_turn_id=turn.id,
+        covers_from=1,
+        covers_to=1,
+        text="кратко",
+        author=alpha.DynAuthor.AGENT,
+        created_at=NOW,
+    )
     records = [
-        record(1, alpha.Kind.TURN_USER, turn_payload(user_turn())),
+        record(1, alpha.Kind.TURN_USER, turn_payload(turn)),
+        record(2, alpha.Kind.DYN, dyn_payload(covered)),
         record(
-            2,
+            3,
             alpha.Kind.PIN,
             pin_payload(
                 alpha.Pin(id=alpha.PinId("p_1"), session_id=S1, text="без таблиц", created_at=NOW)
@@ -76,6 +88,7 @@ def test_dyn_without_static_turn_is_detected() -> None:
         covers_from=0,
         covers_to=1,
         text="выжимка",
+        author=alpha.DynAuthor.AGENT,
         created_at=NOW,
     )
     problems = verify(SESSION, [record(1, alpha.Kind.DYN, dyn_payload(dyn))])
@@ -91,6 +104,7 @@ def test_overlapping_active_dyn_is_detected() -> None:
         covers_from=0,
         covers_to=5,
         text="a",
+        author=alpha.DynAuthor.AGENT,
         created_at=NOW,
     )
     second = alpha.DynTurn(
@@ -100,6 +114,7 @@ def test_overlapping_active_dyn_is_detected() -> None:
         covers_from=3,
         covers_to=9,
         text="b",
+        author=alpha.DynAuthor.AGENT,
         created_at=NOW,
     )
     records = [
@@ -120,6 +135,7 @@ def test_superseded_dyn_does_not_overlap() -> None:
         covers_from=0,
         covers_to=5,
         text="a",
+        author=alpha.DynAuthor.AGENT,
         created_at=NOW,
     )
     second = alpha.DynTurn(
@@ -129,6 +145,7 @@ def test_superseded_dyn_does_not_overlap() -> None:
         covers_from=0,
         covers_to=5,
         text="b",
+        author=alpha.DynAuthor.AGENT,
         supersedes=alpha.DynId("d_1"),
         created_at=NOW,
     )

@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 from typing import NewType
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -16,6 +17,13 @@ from .session import SessionId
 from .turn import TurnId
 
 DynId = NewType("DynId", str)
+
+
+class DynAuthor(StrEnum):
+    """Кто написал выжимку: агент или механическое заполнение (ADR-0016)."""
+
+    AGENT = "agent"
+    FALLBACK = "fallback"
 
 
 class DynTurn(BaseModel):
@@ -29,6 +37,7 @@ class DynTurn(BaseModel):
     covers_from: int = Field(ge=0)
     covers_to: int = Field(ge=0)
     text: str = Field(min_length=1)
+    author: DynAuthor
     supersedes: DynId | None = None
     dyn_parent: DynId | None = None
     created_at: datetime

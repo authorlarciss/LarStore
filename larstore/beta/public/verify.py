@@ -14,6 +14,7 @@ from collections import Counter
 from collections.abc import Sequence
 
 from larstore.psi.contracts.alpha import (
+    ContextMode,
     DynTurn,
     Kind,
     LogRecord,
@@ -77,6 +78,8 @@ def verify(
                 )
 
     problems.extend(_check_dyn(dyns, turns))
+    problems.extend(_check_coverage(session, dyns, turns))
+    problems.extend(_check_alternation(turns))
     problems.extend(_check_pins(pins, context))
     return tuple(problems)
 
@@ -115,6 +118,51 @@ def _check_dyn(dyns: Sequence[DynTurn], turns: dict[str, Turn]) -> list[Problem]
         for second in active[index + 1 :]:
             if first.covers_from <= second.covers_to and second.covers_from <= first.covers_to:
                 problems.append(_problem(ProblemKind.COVERS_OVERLAP, f"{first.id} и {second.id}"))
+    return problems
+
+
+def _check_coverage(
+    session: Session, dyns: Sequence[DynTurn], turns: dict[str, Turn]
+) -> list[Problem]:
+    """1:1 в dynamic; полное отсутствие выжимок в static (ADR-0016)."""
+    if session.context_mode is ContextMode.STATIC:
+        if dyns:
+            return [
+                _problem(
+                    ProblemKind.DYN_IN_STATIC,
+                    f"в static-сессии {len(dyns)} выжимок",
+                )
+            ]
+        return []
+
+    superseded = {str(dyn.supersedes) for dyn in dyns if dyn.supersedes is not None}
+    active = [dyn for dyn in dyns if str(dyn.id) not in superseded]
+    covered: dict[str, int] = {}
+    for dyn in active:
+        covered[str(dyn.static_turn_id)] = covered.get(str(dyn.static_turn_id), 0) + 1
+
+    problems: list[Problem] = []
+    for turn_id in sorted(turns):
+        count = covered.get(turn_id, 0)
+        if count == 0:
+            problems.append(_problem(ProblemKind.DYN_MISSING, turn_id))
+        elif count > 1:
+            problems.append(_problem(ProblemKind.DYN_DUPLICATE, f"{turn_id}: {count}"))
+    return problems
+
+
+def _check_alternation(turns: dict[str, Turn]) -> list[Problem]:
+    """Реплики чередуются: ответ идёт за промптом и наоборот (ADR-0017)."""
+    problems: list[Problem] = []
+    for turn in turns.values():
+        parent = turns.get(str(turn.parent_id)) if turn.parent_id is not None else None
+        if parent is not None and parent.author is turn.author:
+            problems.append(
+                _problem(
+                    ProblemKind.TURN_ALTERNATION,
+                    f"{turn.id} ({turn.author}) после {parent.id} ({parent.author})",
+                )
+            )
     return problems
 
 

@@ -11,10 +11,24 @@ from larstore.beta.public.lease import heartbeat as heartbeat
 from larstore.beta.public.lease import is_expired as is_expired
 from larstore.beta.public.lease import release as release
 from larstore.beta.public.lease import verify_session as verify_session
+from larstore.beta.public.line import line as line
+from larstore.beta.public.line import line_from as line_from
+from larstore.beta.public.line import mechanical_excerpt as mechanical_excerpt
+from larstore.beta.public.line import position as position
+from larstore.beta.public.line import turns_from as turns_from
 from larstore.beta.public.pins import add_pin as add_pin
+from larstore.beta.public.turns import add_turn as add_turn
+from larstore.beta.public.turns import next_branch as next_branch
 from larstore.beta.public.verify import verify as verify
 
 __all__ = [
+    "add_turn",
+    "line",
+    "line_from",
+    "mechanical_excerpt",
+    "next_branch",
+    "position",
+    "turns_from",
     "CONTEXT_FORMAT_VERSION",
     "acquire",
     "add_pin",

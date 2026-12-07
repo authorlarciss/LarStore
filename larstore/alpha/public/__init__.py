@@ -10,6 +10,7 @@ from __future__ import annotations
 from larstore.alpha.public.context import Assembled as Assembled
 from larstore.alpha.public.context import Problem as Problem
 from larstore.alpha.public.context import ProblemKind as ProblemKind
+from larstore.alpha.public.dyn import DynAuthor as DynAuthor
 from larstore.alpha.public.dyn import DynId as DynId
 from larstore.alpha.public.dyn import DynTurn as DynTurn
 from larstore.alpha.public.effect import Effect as Effect
@@ -22,6 +23,7 @@ from larstore.alpha.public.pin import Pin as Pin
 from larstore.alpha.public.pin import PinAuthor as PinAuthor
 from larstore.alpha.public.pin import PinId as PinId
 from larstore.alpha.public.record import SCHEMA_VERSION as SCHEMA_VERSION
+from larstore.alpha.public.record import TURN_KINDS as TURN_KINDS
 from larstore.alpha.public.record import Kind as Kind
 from larstore.alpha.public.record import LogRecord as LogRecord
 from larstore.alpha.public.session import Budget as Budget
@@ -42,9 +44,11 @@ __all__ = [
     "Budget",
     "ClientId",
     "ContextMode",
+    "DynAuthor",
     "DynId",
     "DynTurn",
     "Effect",
+    "TURN_KINDS",
     "Kind",
     "LogRecord",
     "EffectId",

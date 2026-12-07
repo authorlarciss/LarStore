@@ -5,16 +5,30 @@ from __future__ import annotations
 from larstore.beta.public import CONTEXT_FORMAT_VERSION as CONTEXT_FORMAT_VERSION
 from larstore.beta.public import acquire as acquire
 from larstore.beta.public import add_pin as add_pin
+from larstore.beta.public import add_turn as add_turn
 from larstore.beta.public import assemble as assemble
 from larstore.beta.public import canonical as canonical
 from larstore.beta.public import frame_id as frame_id
 from larstore.beta.public import heartbeat as heartbeat
 from larstore.beta.public import is_expired as is_expired
+from larstore.beta.public import line as line
+from larstore.beta.public import line_from as line_from
+from larstore.beta.public import mechanical_excerpt as mechanical_excerpt
+from larstore.beta.public import next_branch as next_branch
+from larstore.beta.public import position as position
 from larstore.beta.public import release as release
+from larstore.beta.public import turns_from as turns_from
 from larstore.beta.public import verify as verify
 from larstore.beta.public import verify_session as verify_session
 
 __all__ = [
+    "add_turn",
+    "line",
+    "line_from",
+    "mechanical_excerpt",
+    "next_branch",
+    "position",
+    "turns_from",
     "CONTEXT_FORMAT_VERSION",
     "acquire",
     "add_pin",

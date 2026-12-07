@@ -25,9 +25,12 @@ from larstore.psi.contracts.alpha import (
     Problem,
     Session,
     SessionId,
+    TurnAuthor,
+    TurnId,
 )
 from larstore.psi.contracts.beta import acquire as beta_acquire
-from larstore.psi.contracts.beta import add_pin, assemble, verify_session
+from larstore.psi.contracts.beta import add_pin, add_turn, assemble, position, verify_session
+from larstore.psi.contracts.beta import line_from as build_line
 from larstore.psi.contracts.beta import release as beta_release
 from larstore.psi.contracts.delta import (
     LeaseMismatchError,
@@ -179,6 +182,38 @@ async def _cmd_verify(args: argparse.Namespace) -> int:
     return EXIT_OK if not problems else EXIT_PROBLEMS
 
 
+async def _cmd_turn_add(args: argparse.Namespace) -> int:
+    store = open_store(store_root(args.root))
+    author = TurnAuthor(args.author)
+    if author is TurnAuthor.AGENT and not args.frame:
+        raise ValueError("для ответа агента нужен --frame")
+    turn = await add_turn(
+        store,
+        SessionId(args.session),
+        args.text,
+        author=author,
+        now=_now(),
+        parent_id=TurnId(args.parent) if args.parent else None,
+        frame_id=args.frame,
+    )
+    print(f"турн: {turn.id}  ветка: {turn.branch}")
+    return EXIT_OK
+
+
+async def _cmd_line(args: argparse.Namespace) -> int:
+    store = open_store(store_root(args.root))
+    session_id = SessionId(args.session)
+    records = await store.read(session_id)
+    turns = build_line(records, session_id, tip=TurnId(args.tip) if args.tip else None)
+    if not turns:
+        print("турнов нет")
+        return EXIT_OK
+    for index, turn in enumerate(turns, 1):
+        preview = " ".join(turn.text.split())[:70]
+        print(f"{position(turn, index)}  {preview}")
+    return EXIT_OK
+
+
 async def _cmd_context(args: argparse.Namespace) -> int:
     store = open_store(store_root(args.root))
     session_id = SessionId(args.session)
@@ -267,6 +302,18 @@ def build_parser() -> argparse.ArgumentParser:
     pin_list = pin.add_parser("list", help="активные пины")
     pin_list.add_argument("session")
 
+    turn = sub.add_parser("turn", help="турны").add_subparsers(dest="turn_command", required=True)
+    turn_add = turn.add_parser("add", help="добавить турн")
+    turn_add.add_argument("session")
+    turn_add.add_argument("--text", required=True)
+    turn_add.add_argument("--author", choices=["user", "agent"], default="user")
+    turn_add.add_argument("--parent")
+    turn_add.add_argument("--frame")
+
+    line = sub.add_parser("line", help="линия диалога")
+    line.add_argument("session")
+    line.add_argument("--tip")
+
     context = sub.add_parser("context", help="собрать контекст сессии")
     context.add_argument("session")
     context.add_argument("--task", default="")
@@ -289,6 +336,8 @@ HANDLERS = {
     ("release", None): _cmd_release,
     ("pin", "add"): _cmd_pin_add,
     ("pin", "list"): _cmd_pin_list,
+    ("turn", "add"): _cmd_turn_add,
+    ("line", None): _cmd_line,
     ("context", None): _cmd_context,
     ("verify", None): _cmd_verify,
 }
@@ -297,10 +346,12 @@ HANDLERS = {
 def main(argv: Sequence[str] | None = None) -> int:
     """Точка входа CLI; возвращает код выхода."""
     args = build_parser().parse_args(argv)
-    key = (
-        args.command,
-        getattr(args, "session_command", None) or getattr(args, "pin_command", None),
+    sub_command = (
+        getattr(args, "session_command", None)
+        or getattr(args, "pin_command", None)
+        or getattr(args, "turn_command", None)
     )
+    key = (args.command, sub_command)
     handler = HANDLERS.get(key)
     if handler is None:
         print(f"неизвестная команда: {key}", file=sys.stderr)
@@ -313,6 +364,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         SessionExistsError,
         SessionBusyError,
         LeaseMismatchError,
+        KeyError,
         ValueError,
     ) as error:
         print(f"ошибка: {error}", file=sys.stderr)

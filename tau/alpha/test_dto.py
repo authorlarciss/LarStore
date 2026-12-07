@@ -69,6 +69,7 @@ def test_dyn_turn_rejects_inverted_range() -> None:
             covers_from=5,
             covers_to=3,
             text="выжимка",
+            author=alpha.DynAuthor.AGENT,
             created_at=NOW,
         )
 
@@ -133,6 +134,7 @@ def test_dyn_turn_cannot_supersede_itself() -> None:
             covers_from=0,
             covers_to=1,
             text="выжимка",
+            author=alpha.DynAuthor.AGENT,
             supersedes=D1,
             created_at=NOW,
         )
@@ -157,6 +159,7 @@ def test_pin_and_dyn_require_timezone_aware_time() -> None:
             covers_from=0,
             covers_to=0,
             text="выжимка",
+            author=alpha.DynAuthor.AGENT,
             created_at=datetime(2026, 12, 7),
         )
 

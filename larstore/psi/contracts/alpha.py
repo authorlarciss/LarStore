@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from larstore.alpha.public import SCHEMA_VERSION as SCHEMA_VERSION
 from larstore.alpha.public import STORE_SCHEMA_VERSION as STORE_SCHEMA_VERSION
+from larstore.alpha.public import TURN_KINDS as TURN_KINDS
 from larstore.alpha.public import Assembled as Assembled
 from larstore.alpha.public import Budget as Budget
 from larstore.alpha.public import ClientId as ClientId
 from larstore.alpha.public import ContextMode as ContextMode
+from larstore.alpha.public import DynAuthor as DynAuthor
 from larstore.alpha.public import DynId as DynId
 from larstore.alpha.public import DynTurn as DynTurn
 from larstore.alpha.public import Effect as Effect
@@ -38,10 +40,12 @@ __all__ = [
     "Budget",
     "ClientId",
     "ContextMode",
+    "DynAuthor",
     "DynId",
     "DynTurn",
     "Assembled",
     "Effect",
+    "TURN_KINDS",
     "Kind",
     "LogRecord",
     "EffectId",
