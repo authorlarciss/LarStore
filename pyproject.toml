@@ -25,6 +25,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.scripts]
+lar = "larstore.main:main"
+
 [project.urls]
 Homepage = "https://github.com/authorlarciss/LarStore"
 Repository = "https://github.com/authorlarciss/LarStore"
@@ -164,6 +167,7 @@ ignore_imports = [
     # >>> contracts:generated rule2
     "larstore.psi.contracts.** -> larstore.alpha.**",
     "larstore.psi.contracts.** -> larstore.beta.**",
+    "larstore.psi.contracts.** -> larstore.gamma.**",
     "larstore.psi.contracts.** -> larstore.delta.**",
     "larstore.psi.contracts.** -> larstore.sigma.**",
     "larstore.psi.contracts.** -> larstore.mu.**",

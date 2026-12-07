@@ -1,6 +1,8 @@
-"""Контракт gamma для внешнего использования.
+"""Контракт gamma для внешнего использования (фасад `psi.contracts`)."""
 
-Публичный API пока пуст. Наполняется в конкретном проекте.
-"""
+from __future__ import annotations
 
-__all__ = []
+from larstore.gamma.public import build_parser as build_parser
+from larstore.gamma.public import main as main
+
+__all__ = ["build_parser", "main"]

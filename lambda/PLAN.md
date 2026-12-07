@@ -63,3 +63,18 @@ verify» проходит из терминала.
 Хранилище, из которого бот восстанавливает сессию целиком: промпт собирается
 детерминированно, пины и эффекты на месте, `verify` зелёный, два клиента не
 могут писать одновременно.
+
+## Прогресс
+
+- [x] 1. Каркас данных (`alpha`): Session, Turn, DynTurn, Pin, Effect, Lease, LogRecord.
+- [x] 2. Файловое хранилище (`delta`): `$LAR_HOME`, манифесты, `log.jsonl`, индекс.
+- [x] 3. Сборка и проверка (`beta`): `ctx-1`, `assemble`, `verify`, `verify_session`.
+- [x] 4. Lease (`delta`): `acquire`/`heartbeat`/`release`, TTL, `taken_over`.
+- [x] 5. CLI (`gamma`): `init`, `session new|list|show`, `acquire|release`,
+      `pin add|list`, `context`, `verify [--rebuild-index]`.
+
+Сценарий MVP проходит из терминала: `init → session new → acquire → pin add →
+context → verify` (проверено вживую, не только тестами).
+
+Дальше: окно и роллинг-дайджест в `assemble`, запись `dyn` из агентского
+потока, ретеншн/архивация, интеграция с ботом.

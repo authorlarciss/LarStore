@@ -1,11 +1,15 @@
-"""Точка входа проекта."""
+"""Точка входа проекта: CLI хранилища."""
 
-from larstore.psi.bootstrap import build_context
+from __future__ import annotations
+
+import sys
+
+from larstore.psi.contracts.gamma import main as cli_main
 
 
 def main() -> None:
-    """Запуск проекта: создаём контекст (дальше — своя логика)."""
-    build_context()
+    """Запустить CLI и выйти с его кодом."""
+    raise SystemExit(cli_main(sys.argv[1:]))
 
 
 if __name__ == "__main__":
