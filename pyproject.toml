@@ -58,6 +58,7 @@ include = ["larstore*"]
 # ---------- Mypy ----------
 [tool.mypy]
 python_version = "3.13"
+mypy_path = ["plugins/mcp"]
 strict = true
 warn_return_any = true
 warn_unused_ignores = true
@@ -69,6 +70,17 @@ exclude = ["^\\.venv/", "^build/", "^dist/"]
 # Нетипизированные библиотеки — точечно, не глобально.
 # Глобальный ignore_missing_imports скрыл бы реальные ошибки
 # в типизированных пакетах.
+[[tool.mypy.overrides]]
+# MCP SDK 2.x не поставляет типы (нет py.typed): это внешний протокол.
+module = ["mcp.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Адаптер к MCP: декораторы SDK нетипизированы по определению.
+module = ["larstore_mcp.server"]
+disallow_untyped_decorators = false
+ignore_missing_imports = true
+
 [[tool.mypy.overrides]]
 module = [
     "transformers.*",

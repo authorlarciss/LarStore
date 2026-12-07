@@ -12,10 +12,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from larstore.psi.contracts.alpha import (
@@ -51,11 +53,12 @@ class ToolUsageError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class Context:
-    """Всё, что нужно инструментам: хранилище, склад и личность клиента."""
+    """Всё, что нужно инструментам: хранилище, склад, журнал и личность клиента."""
 
     store: IStore
     summaries: ISummaries
     client_id: ClientId
+    journal: Path
     session_id: SessionId | None = None
     ttl_seconds: int = 600
 
@@ -98,19 +101,26 @@ def _session(ctx: Context, session: str | None) -> SessionId:
     return ctx.session_id
 
 
-def _request(records: Sequence[Any], request_id: str | None) -> dict[str, Any] | None:
-    """Результат уже выполненного запроса (идемпотентность по request_id)."""
-    if not request_id:
+def _journal_key(session_id: SessionId, request_id: str) -> str:
+    return f"{session_id}:{request_id}"
+
+
+def _request(ctx: Context, session_id: SessionId, request_id: str | None) -> dict[str, Any] | None:
+    """Результат уже выполненного запроса из журнала транспорта."""
+    if not request_id or not ctx.journal.exists():
         return None
-    for record in records:
-        payload = record.payload
-        if payload.get("kind") == "request" and payload.get("request_id") == request_id:
-            result = payload.get("result")
+    key = _journal_key(session_id, request_id)
+    for line in ctx.journal.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        entry = json.loads(line)
+        if entry.get("key") == key:
+            result = entry.get("result")
             return result if isinstance(result, dict) else None
     return None
 
 
-async def _remember(
+def _remember(
     ctx: Context,
     session_id: SessionId,
     request_id: str | None,
@@ -120,14 +130,15 @@ async def _remember(
     """Записать результат вызова, чтобы повтор не создал дубль."""
     if not request_id:
         return
-    from larstore.psi.contracts.alpha import Kind
-
-    await ctx.store.append(
-        session_id,
-        Kind.REQUEST,
-        {"kind": "request", "request_id": request_id, "tool": tool, "result": result},
-        at=now(),
-    )
+    ctx.journal.parent.mkdir(parents=True, exist_ok=True)
+    entry = {
+        "key": _journal_key(session_id, request_id),
+        "tool": tool,
+        "result": result,
+        "at": now().isoformat(),
+    }
+    with ctx.journal.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
 async def context_build(
@@ -167,10 +178,9 @@ async def turn_add(
 ) -> dict[str, Any]:
     """Добавить турн; повтор по `request_id` возвращает тот же результат."""
     session_id = _session(ctx, session)
-    records = await ctx.store.read(session_id)
-    duplicate = _request(records, request_id)
+    duplicate = _request(ctx, session_id, request_id)
     if duplicate is not None:
-        return {"turn_id": duplicate.get("turn_id"), "branch": duplicate.get("branch"), "dup": True}
+        return {**duplicate, "dup": True}
 
     await ensure_lease(ctx, session_id)
     turn = await add_turn(
@@ -183,7 +193,7 @@ async def turn_add(
         frame_id=frame_id,
     )
     result = {"turn_id": str(turn.id), "branch": turn.branch}
-    await _remember(ctx, session_id, request_id, "turn_add", result)
+    _remember(ctx, session_id, request_id, "turn_add", result)
     return result
 
 
@@ -197,10 +207,9 @@ async def note(
 ) -> dict[str, Any]:
     """Заменить выжимку турна агентской версией."""
     session_id = _session(ctx, session)
-    records = await ctx.store.read(session_id)
-    duplicate = _request(records, request_id)
+    duplicate = _request(ctx, session_id, request_id)
     if duplicate is not None:
-        return {"dyn_id": duplicate.get("dyn_id"), "dup": True}
+        return {**duplicate, "dup": True}
     await ensure_lease(ctx, session_id)
     dyn = await write_summary(
         ctx.store,
@@ -211,7 +220,7 @@ async def note(
         now=now(),
     )
     result = {"dyn_id": str(dyn.id)}
-    await _remember(ctx, session_id, request_id, "note", result)
+    _remember(ctx, session_id, request_id, "note", result)
     return result
 
 
@@ -225,10 +234,9 @@ async def pin_add(
 ) -> dict[str, Any]:
     """Добавить пин (правило, которое обязано пережить сжатие)."""
     session_id = _session(ctx, session)
-    records = await ctx.store.read(session_id)
-    duplicate = _request(records, request_id)
+    duplicate = _request(ctx, session_id, request_id)
     if duplicate is not None:
-        return {"pin_id": duplicate.get("pin_id"), "dup": True}
+        return {**duplicate, "dup": True}
     await ensure_lease(ctx, session_id)
     pin = await add_pin(
         ctx.store,
@@ -239,7 +247,7 @@ async def pin_add(
         supersedes=PinId(supersedes) if supersedes else None,
     )
     result = {"pin_id": str(pin.id)}
-    await _remember(ctx, session_id, request_id, "pin_add", result)
+    _remember(ctx, session_id, request_id, "pin_add", result)
     return result
 
 

@@ -24,6 +24,7 @@ async def make_context(tmp_path: Path, client: str = "agent") -> tools.Context:
         store=store,
         summaries=open_summaries(tmp_path),
         client_id=alpha.ClientId(client),
+        journal=tmp_path / "mcp" / "requests.jsonl",
         session_id=S1,
     )
 
@@ -87,7 +88,11 @@ async def test_foreign_lease_is_reported(tmp_path: Path) -> None:
 async def test_session_must_be_known(tmp_path: Path) -> None:
     ctx = await make_context(tmp_path)
     ctx = tools.Context(
-        store=ctx.store, summaries=ctx.summaries, client_id=ctx.client_id, session_id=None
+        store=ctx.store,
+        summaries=ctx.summaries,
+        client_id=ctx.client_id,
+        journal=ctx.journal,
+        session_id=None,
     )
     with pytest.raises(tools.ToolUsageError):
         await tools.turn_add(ctx, text="вопрос")

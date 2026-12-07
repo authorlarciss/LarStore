@@ -21,7 +21,7 @@ help:
 	@echo "  make fork TARGET=x — форк шаблона: strip-template, prune-examples, rename (TARGET — имя пакета)"
 	@echo "  make state         — перегенерировать STATE.md"
 	@echo "  make gate          — make check с коротким итогом (scripts/agent.sh gate)"
-	@echo "  make typecheck     — mypy (strict, larstore + tau + eta)"
+	@echo "  make typecheck     — mypy (strict, larstore + tau + eta + плагин mcp)"
 	@echo "  make format        — ruff format + ruff check --fix"
 	@echo "  make format-check  — ruff format --check (без изменений)"
 	@echo "  make check         — format-check + lint + lint-imports + contracts-check + typecheck + test"
@@ -66,14 +66,14 @@ contracts-check:
 	$(PY) -m eta.sync_contracts --check
 
 typecheck:
-	$(MYPY) larstore tau eta
+	$(MYPY) larstore tau eta plugins/mcp/larstore_mcp
 
 format:
-	$(RUFF) format larstore tau eta
-	$(RUFF) check --fix larstore tau eta
+	$(RUFF) format larstore tau eta plugins/mcp/larstore_mcp
+	$(RUFF) check --fix larstore tau eta plugins/mcp/larstore_mcp
 
 format-check:
-	$(RUFF) format --check larstore tau eta
+	$(RUFF) format --check larstore tau eta plugins/mcp/larstore_mcp
 
 check: format-check lint lint-imports contracts-check typecheck test
 

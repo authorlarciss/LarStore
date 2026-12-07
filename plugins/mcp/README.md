@@ -28,5 +28,35 @@ LARSTORE_CLIENT=agent-1 \
 larstore-mcp
 ```
 
-Для dsh: добавить сервер в `mcpServers` профиля/оверлея (`command` =
-`larstore-mcp`, переменные окружения — как выше).
+## Подключение к dsh (проверено)
+
+dsh принимает MCP-серверы в `session/new` (ACP). `command` — **абсолютный
+путь**, окружение — список пар `{name, value}`:
+
+```json
+{
+  "jsonrpc": "2.0", "id": 2, "method": "session/new",
+  "params": {
+    "cwd": "/tmp",
+    "mcpServers": [{
+      "name": "larstore",
+      "command": "/abs/path/.venv/bin/larstore-mcp",
+      "args": [],
+      "env": [
+        {"name": "LARSTORE_ROOT", "value": "/home/me/.local/share/lar"},
+        {"name": "LARSTORE_CLIENT", "value": "dsh"},
+        {"name": "LARSTORE_SESSION", "value": "s_abc"}
+      ]
+    }]
+  }
+}
+```
+
+Агент увидит инструменты как `mcp__larstore__turn_add` и т.д. Проверено на
+dsh 0.8.x: турн пишется, fallback-выжимка создаётся, `context_build`
+возвращает `frame_id`.
+
+> Через профиль MCP-менеджер не монтируется: `@deepseek-ai/dsh-mcp-manager`
+> не объявляет `dsh.bundle`, а `--patch` умеет только менять существующие
+> строки. Поэтому путь один — `mcpServers` в `session/new` (то же делает
+> HermesLar).

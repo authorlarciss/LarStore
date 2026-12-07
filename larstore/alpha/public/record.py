@@ -28,7 +28,6 @@ class Kind(StrEnum):
     PIN = "pin"
     EFFECT = "effect"
     ATTACHMENT = "attachment"
-    REQUEST = "request"
     LEASE = "lease"
     ERROR = "error"
 

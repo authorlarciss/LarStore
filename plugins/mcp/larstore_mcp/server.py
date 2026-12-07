@@ -33,6 +33,7 @@ def build_context_from_env() -> Context:
         store=open_store(root),
         summaries=open_summaries(root),
         client_id=ClientId(client),
+        journal=root / "mcp" / "requests.jsonl",
         session_id=SessionId(session) if session else None,
     )
 
@@ -137,35 +138,136 @@ async def call_tool(name: str, arguments: dict[str, Any], context: Context) -> d
     handler = tools.TOOLS.get(name)
     if handler is None:
         raise ValueError(f"unknown tool: {name}")
-    return await handler(context, **arguments)
+    result: dict[str, Any] = await handler(context, **arguments)
+    return result
 
 
 def serve() -> None:
-    """Запустить stdio-сервер MCP (требует установленный пакет `mcp`)."""
-    import anyio
-    from mcp.server import Server
-    from mcp.server.stdio import stdio_server
-    from mcp.types import TextContent, Tool
+    """Запустить stdio-сервер MCP (требует установленный пакет `mcp` 2.x)."""
+    import json
+    from typing import Any as _Any
 
-    server: Server = Server("larstore")
+    from mcp.server.mcpserver import MCPServer
+
+    server: MCPServer = MCPServer(
+        "larstore",
+        instructions=(
+            "Память агента: собери контекст (context_build), запиши свой ответ "
+            "(turn_add), сожми прошлый турн (note), зафиксируй правило (pin_add)."
+        ),
+    )
     context = build_context_from_env()
 
-    @server.list_tools()
-    async def list_tools() -> list[Tool]:
-        return [Tool(**schema) for schema in TOOL_SCHEMAS]
+    async def _call(name: str, arguments: dict[str, _Any]) -> str:
+        """Вызов инструмента: доменные ошибки возвращаются как данные, не как падение."""
+        from larstore_mcp.tools import LeaseTakenError, ToolUsageError
 
-    @server.call_tool()
-    async def handle_call(name: str, arguments: dict[str, Any]) -> list[TextContent]:
-        import json
+        try:
+            result = await call_tool(name, arguments, context)
+        except (LeaseTakenError, ToolUsageError, KeyError, ValueError) as error:
+            return json.dumps(
+                {"error": str(error), "type": type(error).__name__}, ensure_ascii=False
+            )
+        return json.dumps(result, ensure_ascii=False)
 
-        result = await call_tool(name, arguments, context)
-        return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False))]
+    @server.tool(description="Собрать контекст сессии: промпт и отпечаток frame_id.")
+    async def context_build(
+        task: str,
+        session: str | None = None,
+        tools: str = "",
+        identity: str = "",
+        window: int = 20,
+        tip: str | None = None,
+    ) -> str:
+        return await _call(
+            "context_build",
+            {
+                "task": task,
+                "session": session,
+                "tools": tools,
+                "identity": identity,
+                "window": window,
+                "tip": tip,
+            },
+        )
 
-    async def main() -> None:
-        async with stdio_server() as (read, write):
-            await server.run(read, write, server.create_initialization_options())
+    @server.tool(description="Записать турн. Повтор с тем же request_id безопасен.")
+    async def turn_add(
+        text: str,
+        author: str = "user",
+        parent_id: str | None = None,
+        frame_id: str | None = None,
+        request_id: str | None = None,
+        session: str | None = None,
+    ) -> str:
+        return await _call(
+            "turn_add",
+            {
+                "text": text,
+                "author": author,
+                "parent_id": parent_id,
+                "frame_id": frame_id,
+                "request_id": request_id,
+                "session": session,
+            },
+        )
 
-    anyio.run(main)
+    @server.tool(description="Заменить выжимку турна своей версией (2–3 строки).")
+    async def note(
+        turn_id: str,
+        text: str,
+        request_id: str | None = None,
+        session: str | None = None,
+    ) -> str:
+        return await _call(
+            "note",
+            {"turn_id": turn_id, "text": text, "request_id": request_id, "session": session},
+        )
+
+    @server.tool(description="Добавить пин — правило, которое обязано пережить сжатие.")
+    async def pin_add(
+        text: str,
+        supersedes: str | None = None,
+        request_id: str | None = None,
+        session: str | None = None,
+    ) -> str:
+        return await _call(
+            "pin_add",
+            {"text": text, "supersedes": supersedes, "request_id": request_id, "session": session},
+        )
+
+    @server.tool(description="Привязать или отвязать выжимку перед сообщением.")
+    async def attach(
+        summary_id: str,
+        before_turn: str,
+        detach: bool = False,
+        request_id: str | None = None,
+        session: str | None = None,
+    ) -> str:
+        return await _call(
+            "attach",
+            {
+                "summary_id": summary_id,
+                "before_turn": before_turn,
+                "detach": detach,
+                "request_id": request_id,
+                "session": session,
+            },
+        )
+
+    @server.tool(description="Собрать промпт для выжимки диапазона (сухой прогон).")
+    async def summary_make(
+        turns: list[str],
+        ratio: float | None = None,
+        request_id: str | None = None,
+        session: str | None = None,
+    ) -> str:
+        return await _call(
+            "summary_make",
+            {"turns": turns, "ratio": ratio, "request_id": request_id, "session": session},
+        )
+
+    server.run("stdio")
 
 
 __all__ = ["TOOL_SCHEMAS", "build_context_from_env", "call_tool", "serve"]
