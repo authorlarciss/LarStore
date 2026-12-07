@@ -116,13 +116,9 @@ prune-examples:
 
 # Пакет в разработке называется `larstore`; на деплое он переименовывается
 # (larstore -> DIST_PACKAGE) в копии дерева, чтобы артефакт был уникальным.
-DIST_PACKAGE ?= baselar_nu
-DIST_DIR ?= .deploy
-
 dist: contracts-check
-	rm -rf $(DIST_DIR) dist
-	$(PY) -m eta.rename_package --to $(DIST_PACKAGE) --from-dir $(DIST_DIR)
-	cd $(DIST_DIR) && uv build --out-dir ../dist
+	rm -rf dist
+	uv build --out-dir dist
 	@ls -1 dist
 
 run:
