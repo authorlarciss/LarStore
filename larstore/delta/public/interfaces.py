@@ -10,7 +10,16 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
 
-from larstore.psi.contracts.alpha import Kind, LogRecord, Session, SessionId, StoreConfig
+from larstore.psi.contracts.alpha import (
+    ClientId,
+    Kind,
+    Lease,
+    LogRecord,
+    Problem,
+    Session,
+    SessionId,
+    StoreConfig,
+)
 
 
 class IStore(Protocol):
@@ -36,6 +45,36 @@ class IStore(Protocol):
     ) -> LogRecord: ...
 
     async def read(self, session_id: SessionId) -> tuple[LogRecord, ...]: ...
+
+    async def acquire(
+        self,
+        session_id: SessionId,
+        *,
+        client_id: ClientId,
+        host: str,
+        pid: int,
+        now: datetime,
+        ttl_seconds: int = 300,
+        force: bool = False,
+    ) -> Lease: ...
+
+    def lease(self, session_id: SessionId) -> Lease | None: ...
+
+    async def heartbeat(
+        self, session_id: SessionId, *, client_id: ClientId, now: datetime
+    ) -> Lease: ...
+
+    async def release(
+        self, session_id: SessionId, *, client_id: ClientId, now: datetime
+    ) -> None: ...
+
+    async def verify_session(
+        self,
+        session_id: SessionId,
+        *,
+        context: str | None = None,
+        now: datetime | None = None,
+    ) -> tuple[Problem, ...]: ...
 
     def rebuild_index(self) -> int: ...
 

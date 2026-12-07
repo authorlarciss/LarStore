@@ -10,8 +10,8 @@ from typing import Any
 import pytest
 
 from larstore.alpha import public as alpha
-from larstore.delta._internal.store import (
-    FileStore,
+from larstore.delta._internal.store import FileStore
+from larstore.delta.public.errors import (
     SessionExistsError,
     StoreNotInitializedError,
     UnknownSessionError,

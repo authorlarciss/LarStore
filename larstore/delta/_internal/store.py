@@ -10,33 +10,39 @@ from __future__ import annotations
 import json
 import sqlite3
 import tomllib
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from larstore.delta._internal.lease import (
+    create_exclusive,
+    read_lease,
+    remove_lease,
+    replace_lease,
+)
 from larstore.delta._internal.log import append_record, read_records
 from larstore.delta._internal.paths import Layout
+from larstore.delta.public.errors import (
+    LeaseMismatchError,
+    SessionBusyError,
+    SessionExistsError,
+    StoreNotInitializedError,
+    UnknownSessionError,
+)
 from larstore.psi.contracts.alpha import (
     STORE_SCHEMA_VERSION,
+    ClientId,
     Kind,
+    Lease,
     LogRecord,
+    Problem,
+    ProblemKind,
     Session,
     SessionId,
     StoreConfig,
     StoreId,
 )
-
-
-class StoreNotInitializedError(RuntimeError):
-    """`store.toml` отсутствует — сначала `setup()`."""
-
-
-class SessionExistsError(RuntimeError):
-    """Сессия с таким id уже есть."""
-
-
-class UnknownSessionError(RuntimeError):
-    """Сессии нет в хранилище."""
+from larstore.psi.contracts.beta import verify as verify_records
 
 
 def _toml_value(value: object) -> str:
@@ -187,6 +193,152 @@ class FileStore:
             raise UnknownSessionError(str(session_id))
         return read_records(self._layout.log_file(str(session_id)))
 
+    def _require_session(self, session_id: SessionId) -> None:
+        if not self._layout.session_dir(str(session_id)).exists():
+            raise UnknownSessionError(str(session_id))
+
+    # --------------------------------------------------------------- lease
+
+    async def acquire(
+        self,
+        session_id: SessionId,
+        *,
+        client_id: ClientId,
+        host: str,
+        pid: int,
+        now: datetime,
+        ttl_seconds: int = 300,
+        force: bool = False,
+    ) -> Lease:
+        """Явный захват права записи (ADR-0012)."""
+        self._require_session(session_id)
+        path = self._layout.lease_file(str(session_id))
+        current = self._lease(session_id)
+        previous: ClientId | None = None
+        if current is not None:
+            if not (force or _expired(current, now)):
+                raise SessionBusyError(current)
+            previous = current.client_id
+        lease = Lease(
+            client_id=client_id,
+            host=host,
+            pid=pid,
+            acquired_at=now,
+            heartbeat_at=now,
+            ttl_seconds=ttl_seconds,
+        )
+        data = lease.model_dump(mode="json")
+        if current is None:
+            if not create_exclusive(path, data):
+                existing = self._lease(session_id)
+                if existing is None:  # гонка: файл исчез между проверками
+                    raise SessionBusyError(lease) from None
+                raise SessionBusyError(existing) from None
+            event = "acquired"
+        else:
+            replace_lease(path, data)
+            event = "taken_over"
+        await self.append(
+            session_id,
+            Kind.LEASE,
+            {
+                "lease_event": event,
+                "client_id": str(client_id),
+                "previous_client_id": str(previous) if previous is not None else None,
+            },
+            at=now,
+        )
+        return lease
+
+    def lease(self, session_id: SessionId) -> Lease | None:
+        """Текущий захват, если есть."""
+        return self._lease(session_id)
+
+    async def heartbeat(
+        self, session_id: SessionId, *, client_id: ClientId, now: datetime
+    ) -> Lease:
+        """Продлить захват; чужой не продлеваем."""
+        lease = self._lease(session_id)
+        if lease is None:
+            raise LeaseMismatchError("no active lease")
+        if lease.client_id != client_id:
+            raise LeaseMismatchError(f"lease belongs to {lease.client_id}")
+        renewed = lease.model_copy(update={"heartbeat_at": now})
+        replace_lease(self._layout.lease_file(str(session_id)), renewed.model_dump(mode="json"))
+        await self.append(
+            session_id,
+            Kind.LEASE,
+            {"lease_event": "heartbeat", "client_id": str(client_id), "previous_client_id": None},
+            at=now,
+        )
+        return renewed
+
+    async def release(self, session_id: SessionId, *, client_id: ClientId, now: datetime) -> None:
+        """Снять захват; чужой не снимаем."""
+        lease = self._lease(session_id)
+        if lease is None:
+            return
+        if lease.client_id != client_id:
+            raise LeaseMismatchError(f"lease belongs to {lease.client_id}")
+        remove_lease(self._layout.lease_file(str(session_id)))
+        await self.append(
+            session_id,
+            Kind.LEASE,
+            {"lease_event": "released", "client_id": str(client_id), "previous_client_id": None},
+            at=now,
+        )
+
+    def _lease(self, session_id: SessionId) -> Lease | None:
+        raw = read_lease(self._layout.lease_file(str(session_id)))
+        return Lease.model_validate(raw) if raw is not None else None
+
+    # -------------------------------------------------------------- verify
+
+    async def verify_session(
+        self,
+        session_id: SessionId,
+        *,
+        context: str | None = None,
+        now: datetime | None = None,
+    ) -> tuple[Problem, ...]:
+        """Содержимое лога + сверка индекса + состояние lease (ADR-0013)."""
+        session = await self.session(session_id)
+        records = await self.read(session_id)
+        problems = list(verify_records(session, records, context=context))
+        problems.extend(self._check_index(session, len(records)))
+        lease = self._lease(session_id)
+        moment = now or datetime.now(UTC)
+        if lease is not None and _expired(lease, moment):
+            problems.append(
+                Problem(
+                    kind=ProblemKind.STALE_LEASE,
+                    detail=f"{lease.client_id} since {lease.acquired_at.isoformat()}",
+                )
+            )
+        return tuple(problems)
+
+    def _check_index(self, session: Session, expected: int) -> list[Problem]:
+        """Совпадение индекса с логом; отсутствие индекса — не дефект."""
+        path = self._layout.index_file
+        if not path.exists():
+            return []
+        connection = sqlite3.connect(path)
+        try:
+            row = connection.execute(
+                "select count(*) from records where session_id = ?", (str(session.id),)
+            ).fetchone()
+        finally:
+            connection.close()
+        actual = int(row[0]) if row is not None else 0
+        if actual != expected:
+            return [
+                Problem(
+                    kind=ProblemKind.INDEX_MISMATCH,
+                    detail=f"{session.id}: в логе {expected}, в индексе {actual}",
+                )
+            ]
+        return []
+
     # -------------------------------------------------------------- индекс
 
     def rebuild_index(self) -> int:
@@ -234,9 +386,9 @@ class FileStore:
         return count
 
 
-__all__ = [
-    "FileStore",
-    "SessionExistsError",
-    "StoreNotInitializedError",
-    "UnknownSessionError",
-]
+def _expired(lease: Lease, now: datetime) -> bool:
+    """Протух ли захват: heartbeat + ttl < now."""
+    return (now - lease.heartbeat_at).total_seconds() > lease.ttl_seconds
+
+
+__all__ = ["FileStore"]

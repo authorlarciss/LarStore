@@ -26,6 +26,8 @@ class ProblemKind(StrEnum):
     PIN_NOT_IN_CONTEXT = "pin_not_in_context"
     EFFECT_WITHOUT_UNDO = "effect_without_undo"
     BAD_PAYLOAD = "bad_payload"
+    INDEX_MISMATCH = "index_mismatch"
+    STALE_LEASE = "stale_lease"
 
 
 class Problem(BaseModel):
