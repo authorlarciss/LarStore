@@ -108,9 +108,12 @@ ACP `session/new` с `mcpServers`: агент вызывает `mcp__larstore__t
 
 ### Фаза 3. Независимость от харнесса
 
-**Статус: 3.1 готово** — `eta/probe_provider.py`, факты в
-`lambda/PROBE-provider.md`: tools (аргументы строкой), параллельные вызовы,
-стриминг с usage, кеш ≈95% на неизменном префиксе, лимиты и коды ошибок.
+**Статус: 3.1 и 3.2 готово.** Пробник (`eta/probe_provider.py`) и адаптер
+(`plugins/agent/laragent/gateways/openai_http.py`). Факты и уточнения — в
+`lambda/PROBE-provider.md`: аргументы tool_calls строкой, параллельные вызовы,
+usage в стриме, кеш ≈95% (но не на любом префиксе), `max_tokens` считает
+reasoning + ответ, `reasoning_content` в историю не отправляется, разрешена
+только модель `deepseek-flash` (проверяется до сетевого запроса).
 
 | № | Шаг | Готово, когда |
 |---|---|---|

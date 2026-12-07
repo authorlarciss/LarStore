@@ -66,14 +66,14 @@ contracts-check:
 	$(PY) -m eta.sync_contracts --check
 
 typecheck:
-	$(MYPY) larstore tau eta plugins/mcp/larstore_mcp
+	$(MYPY) larstore tau eta plugins/mcp/larstore_mcp plugins/agent/laragent
 
 format:
-	$(RUFF) format larstore tau eta plugins/mcp/larstore_mcp
-	$(RUFF) check --fix larstore tau eta plugins/mcp/larstore_mcp
+	$(RUFF) format larstore tau eta plugins/mcp/larstore_mcp plugins/agent/laragent
+	$(RUFF) check --fix larstore tau eta plugins/mcp/larstore_mcp plugins/agent/laragent
 
 format-check:
-	$(RUFF) format --check larstore tau eta plugins/mcp/larstore_mcp
+	$(RUFF) format --check larstore tau eta plugins/mcp/larstore_mcp plugins/agent/laragent
 
 check: format-check lint lint-imports contracts-check typecheck test
 
