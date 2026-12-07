@@ -11,7 +11,9 @@ requires-python = ">=3.13,<3.15"
 authors = [
     { name = "authorlarciss", email = "author.larciss@gmail.com" }
 ]
-dependencies = []
+dependencies = [
+    "pydantic>=2.9,<3",
+]
 license = "MIT"
 license-files = ["LICENSE"]
 keywords = ["agents", "context", "sessions", "storage", "llm"]
@@ -160,6 +162,7 @@ modules = [
 # Править руками бессмысленно — расхождение ловит `make contracts-check`.
 ignore_imports = [
     # >>> contracts:generated rule2
+    "larstore.psi.contracts.** -> larstore.alpha.**",
     "larstore.psi.contracts.** -> larstore.sigma.**",
     "larstore.psi.contracts.** -> larstore.mu.**",
     # <<< contracts:generated rule2
