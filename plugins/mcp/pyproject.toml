@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "larstore-mcp"
+version = "0.1.0"
+description = "LarStore как MCP-сервер: инструменты памяти для агентов"
+readme = "README.md"
+requires-python = ">=3.13,<3.15"
+dependencies = [
+    "larstore>=0.1,<0.2",
+    "mcp>=1.2",
+]
+authors = [{ name = "authorlarciss", email = "author.larciss@gmail.com" }]
+license = "MIT"
+keywords = ["agents", "context", "mcp", "sessions"]
+
+[project.scripts]
+larstore-mcp = "larstore_mcp.server:serve"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["larstore_mcp*"]

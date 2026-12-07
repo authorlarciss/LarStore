@@ -101,8 +101,8 @@ indent-style = "space"
 [tool.pytest.ini_options]
 minversion = "8.0"
 addopts = "-ra -q --strict-markers --cov=larstore --cov=eta --cov-branch --cov-report=term-missing --cov-fail-under=93"
-testpaths = ["tau"]
-pythonpath = ["."]
+testpaths = ["tau", "plugins/mcp/tests"]
+pythonpath = [".", "plugins/mcp"]
 asyncio_mode = "auto"
 markers = [
     "unit: быстрый тест одного модуля, без внешних границ",
