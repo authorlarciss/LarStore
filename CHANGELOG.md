@@ -7,6 +7,29 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
+Первый стабильный выпуск: формат зафиксирован ADR 0011–0017, API публичный.
+
+### Added
+
+- **Выжимки диапазона** (`make_range_summary`): эфемерный прогон с инжекцией
+  раннера, адресация снимком (`turn_id`, `line_hash`, `context_mode`,
+  `frame_id`), склад `summaries/` вне сессий.
+- **Привязки** (`attach_summary`, `lar attach --before/--detach`): записи лога;
+  выжимка вставляется перед своим сообщением и может приходить из другой
+  сессии.
+- **CLI**: `summary list|show|make`, `attach`, флаг `--version`.
+- **`build_context(..., summaries=...)`**: привязанные блоки в сборке.
+- **`laragent`-независимый цикл не входит в 0.1.0** — см. ROADMAP.
+
+### Changed
+
+- `verify` дополнен: 1:1 выжимок в `dynamic`, запрет выжимок в `static`,
+  чередование турнов, проверка привязок.
+- `DynTurn.author` (`agent|fallback`): выжимка пишется при записи турна.
+- Документация: README с рабочим примером, `lambda/ROADMAP.md`.
+
 ## [0.1.0a1] - 2026-12-07
 
 Первая альфа: формат зафиксирован, API может меняться.

@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
+from larstore.psi.contracts import mu as mu_contract
 from larstore.psi.contracts.alpha import (
     ClientId,
     ContextMode,
@@ -357,6 +358,9 @@ def _render_problems(problems: Sequence[Problem]) -> str:
 def build_parser() -> argparse.ArgumentParser:
     """Собрать парсер команд."""
     parser = argparse.ArgumentParser(prog="lar", description="LarStore: сессии и контекст")
+    parser.add_argument(
+        "--version", action="version", version=f"larstore {mu_contract.__version__}"
+    )
     parser.add_argument("--root", help="корень хранилища (по умолчанию $LAR_HOME)")
     sub = parser.add_subparsers(dest="command", required=True)
 
