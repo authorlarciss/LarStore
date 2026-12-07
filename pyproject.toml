@@ -124,7 +124,9 @@ markers = [
 ]
 
 [tool.coverage.run]
-omit = ["larstore/main.py"]
+# `eta/probe_provider.py` — ручной пробник сети: тестами не покрывается
+# намеренно (ходит во внешний API), см. lambda/PROBE-provider.md.
+omit = ["larstore/main.py", "eta/probe_provider.py"]
 
 [tool.importlinter]
 root_package = "larstore"

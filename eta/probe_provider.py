@@ -18,6 +18,8 @@ import pathlib
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
+from typing import Any
 
 BASE = "https://api.deepseek.com"
 ENV_FILE = pathlib.Path.home() / ".dsh" / ".env"
@@ -46,7 +48,9 @@ def key() -> str:
     raise SystemExit("DEEPSEEK_API_KEY не найден в ~/.dsh/.env")
 
 
-def post(path: str, payload: dict, *, stream: bool = False) -> tuple[int, dict | str, dict]:
+def post(
+    path: str, payload: dict[str, object], *, stream: bool = False
+) -> tuple[int, dict[str, Any] | str, dict[str, str]]:
     data = json.dumps(payload).encode()
     request = urllib.request.Request(
         BASE + path,
@@ -138,16 +142,13 @@ def q3_stream(model: str) -> str:
 
 def q4_cache(model: str) -> str:
     long_prefix = "Контекст для проверки кеша. " * 400
-    payload = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": long_prefix},
-            {"role": "user", "content": "Скажи одно слово: раз"},
-        ],
-        "max_tokens": 8,
-    }
+    messages: list[dict[str, object]] = [
+        {"role": "system", "content": long_prefix},
+        {"role": "user", "content": "Скажи одно слово: раз"},
+    ]
+    payload: dict[str, object] = {"model": model, "messages": messages, "max_tokens": 8}
     _, first, _ = post("/chat/completions", payload)
-    payload["messages"][1]["content"] = "Скажи одно слово: два"
+    messages[1]["content"] = "Скажи одно слово: два"
     _, second, _ = post("/chat/completions", payload)
     save("q4_cache", {"first": first, "second": second})
     if not isinstance(first, dict) or not isinstance(second, dict):
@@ -189,7 +190,7 @@ def main() -> None:
     os.chdir(pathlib.Path(__file__).resolve().parent.parent)
 
     print(f"модель: {args.model}\n")
-    checks = [
+    checks: list[tuple[str, Callable[[], str]]] = [
         ("1 tools", lambda: q1_tools(args.model)),
         ("2 параллельные вызовы", lambda: q2_parallel(args.model)),
         ("3 стриминг", lambda: q3_stream(args.model)),
@@ -197,7 +198,7 @@ def main() -> None:
         ("5 пределы", lambda: q5_limits(args.model)),
         ("6 ошибки", q6_errors),
     ]
-    results = []
+    results: list[tuple[str, str]] = []
     for name, check in checks:
         try:
             result = check()
