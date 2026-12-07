@@ -1,0 +1,166 @@
+name: CI
+
+on:
+  push:
+    # Тег запускает сборку дистрибутива и (если включён PUBLISH_ENABLED)
+    # публикацию. Без этой строки dist/publish недостижимы: их условие —
+    # startsWith(github.ref, 'refs/tags/v').
+    tags:
+      - "v*"
+    branches:
+      - larstore
+      - omega
+      - "omicron/**"
+      - "iota/**"
+      - "alpha/**"
+      - "beta/**"
+      - "gamma/**"
+      - "delta/**"
+      - "epsilon/**"
+      - "zeta/**"
+      - "lambda/**"
+      - "tau/**"
+      - "sigma/**"
+  pull_request:
+    branches:
+      - larstore
+      - omega
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: "latest"
+          enable-cache: true
+
+      - name: Set up Python 3.13
+        run: uv python install 3.13
+
+      - name: Install dependencies
+        run: uv sync --extra dev
+
+      - name: Check
+        run: make check
+
+  dist:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: lint-and-test
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: "latest"
+          enable-cache: true
+
+      - name: Set up Python 3.13
+        run: uv python install 3.13
+
+      - name: Install dependencies
+        run: uv sync --extra dev
+
+      - name: Build distribution (larstore -> DIST_PACKAGE)
+        run: make dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/*
+
+      # gh CLI вместо softprops/action-gh-release: экшен ретраил 500 от API
+      # и падал без внятной причины. Шаг идемпотентен и логирует ассеты.
+      # GitHub API на создании релиза периодически отвечает HTTP 500, хотя
+      # релиз создаётся (ответ рвётся). create не обязателен: если релиз
+      # виден — грузим ассеты, с тремя попытками.
+      - name: Attach artifacts to release (best effort)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          tag="${GITHUB_REF_NAME}"
+
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            notes="$(awk '/^## \[/{flag=1} flag' CHANGELOG.md | head -40)"
+            gh release create "$tag" --title "$tag" --notes "${notes:-Release $tag}" || true
+          fi
+
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            echo "release $tag is not visible yet; skipped asset upload" >&2
+            exit 0
+          fi
+
+          for attempt in 1 2 3; do
+            if gh release upload "$tag" dist/* --clobber; then
+              break
+            fi
+            sleep 5
+          done
+          gh release view "$tag" --json assets -q '.assets[].name' || true
+
+  # ОБРАЗЕЦ публикации в PyPI — алгоритм для продукта, созданного из шаблона.
+  # Сам BaseLar не публикуется: job включается переменной репозитория
+  # `PUBLISH_ENABLED=true` (Settings → Variables), которую форк ставит сам,
+  # вместе с Trusted Publisher на PyPI.
+  #
+  # Порядок, проверенный на практике:
+  #   1. PyPI отдаёт JSON раньше simple-индекса, а pip ставит с simple —
+  #      проверять «уже опубликовано» надо по simple, не по JSON.
+  #   2. «File already exists» при живом файле — успех, не ошибка: повторный
+  #      прогон на пересозданном теге не должен ронять CI.
+  #   3. Публикация — только из тега, только по OIDC (без токенов в секретах).
+  publish:
+    name: publish (PyPI, trusted publishing) [образец]
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_ENABLED == 'true'
+    needs: dist
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write   # OIDC: PyPI выдаёт краткоживущий пропуск
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "latest"
+
+      - name: Publish to PyPI
+        run: |
+          set -euo pipefail
+          pkg="$(sed -n 's/^name = "\(.*\)"/\1/p' pyproject.toml | head -1)"
+          version="${GITHUB_REF_NAME#v}"
+
+          already() {
+            curl -fsS -m 10 "https://pypi.org/simple/$pkg/" | grep -q ">$pkg-$version-"
+          }
+          if already; then
+            echo "skip: $pkg $version уже в индексе"
+            exit 0
+          fi
+
+          if ! out=$(uv publish --trusted-publishing always dist/* 2>&1); then
+            if printf '%s' "$out" | grep -qi 'already exists'; then
+              echo "skip: $pkg $version уже на PyPI"
+            else
+              printf '%s\n' "$out" >&2
+              exit 1
+            fi
+          else
+            printf '%s\n' "$out"
+          fi
