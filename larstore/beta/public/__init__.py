@@ -1,6 +1,10 @@
-"""Публичный API модуля beta.
+"""Публичный API модуля beta: сборка контекста и проверка инвариантов."""
 
-Наполняется в конкретном проекте: интерфейсы, типы, фабрики.
-"""
+from __future__ import annotations
 
-__all__: list[str] = []
+from larstore.beta.public.context import assemble as assemble
+from larstore.beta.public.context import canonical as canonical
+from larstore.beta.public.context import frame_id as frame_id
+from larstore.beta.public.verify import verify as verify
+
+__all__ = ["assemble", "canonical", "frame_id", "verify"]

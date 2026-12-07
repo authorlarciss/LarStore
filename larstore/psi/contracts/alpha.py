@@ -6,8 +6,10 @@
 
 from __future__ import annotations
 
+from larstore.alpha.public import CONTEXT_FORMAT_VERSION as CONTEXT_FORMAT_VERSION
 from larstore.alpha.public import SCHEMA_VERSION as SCHEMA_VERSION
 from larstore.alpha.public import STORE_SCHEMA_VERSION as STORE_SCHEMA_VERSION
+from larstore.alpha.public import Assembled as Assembled
 from larstore.alpha.public import Budget as Budget
 from larstore.alpha.public import ClientId as ClientId
 from larstore.alpha.public import ContextMode as ContextMode
@@ -22,6 +24,8 @@ from larstore.alpha.public import LogRecord as LogRecord
 from larstore.alpha.public import Pin as Pin
 from larstore.alpha.public import PinAuthor as PinAuthor
 from larstore.alpha.public import PinId as PinId
+from larstore.alpha.public import Problem as Problem
+from larstore.alpha.public import ProblemKind as ProblemKind
 from larstore.alpha.public import Session as Session
 from larstore.alpha.public import SessionId as SessionId
 from larstore.alpha.public import StoreConfig as StoreConfig
@@ -36,13 +40,17 @@ __all__ = [
     "ContextMode",
     "DynId",
     "DynTurn",
+    "Assembled",
     "Effect",
     "Kind",
     "LogRecord",
     "EffectId",
     "EffectKind",
     "Lease",
+    "CONTEXT_FORMAT_VERSION",
     "Pin",
+    "Problem",
+    "ProblemKind",
     "PinAuthor",
     "PinId",
     "SCHEMA_VERSION",

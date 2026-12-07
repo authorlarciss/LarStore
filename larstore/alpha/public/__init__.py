@@ -7,6 +7,10 @@
 
 from __future__ import annotations
 
+from larstore.alpha.public.context import CONTEXT_FORMAT_VERSION as CONTEXT_FORMAT_VERSION
+from larstore.alpha.public.context import Assembled as Assembled
+from larstore.alpha.public.context import Problem as Problem
+from larstore.alpha.public.context import ProblemKind as ProblemKind
 from larstore.alpha.public.dyn import DynId as DynId
 from larstore.alpha.public.dyn import DynTurn as DynTurn
 from larstore.alpha.public.effect import Effect as Effect
@@ -32,6 +36,10 @@ from larstore.alpha.public.turn import TurnAuthor as TurnAuthor
 from larstore.alpha.public.turn import TurnId as TurnId
 
 __all__ = [
+    "CONTEXT_FORMAT_VERSION",
+    "Assembled",
+    "Problem",
+    "ProblemKind",
     "Budget",
     "ClientId",
     "ContextMode",
