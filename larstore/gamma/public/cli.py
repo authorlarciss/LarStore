@@ -28,8 +28,16 @@ from larstore.psi.contracts.alpha import (
     TurnAuthor,
     TurnId,
 )
+from larstore.psi.contracts.beta import (
+    DEFAULT_WINDOW,
+    add_pin,
+    add_turn,
+    build_context,
+    position,
+    verify_session,
+    write_summary,
+)
 from larstore.psi.contracts.beta import acquire as beta_acquire
-from larstore.psi.contracts.beta import add_pin, add_turn, assemble, position, verify_session
 from larstore.psi.contracts.beta import line_from as build_line
 from larstore.psi.contracts.beta import release as beta_release
 from larstore.psi.contracts.delta import (
@@ -214,41 +222,32 @@ async def _cmd_line(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+async def _cmd_note(args: argparse.Namespace) -> int:
+    store = open_store(store_root(args.root))
+    dyn = await write_summary(
+        store,
+        SessionId(args.session),
+        at_turn=TurnId(args.turn),
+        text=args.text,
+        client_id=args.client_id,
+        now=_now(),
+    )
+    print(f"выжимка: {dyn.id}  автор: {dyn.author}")
+    return EXIT_OK
+
+
 async def _cmd_context(args: argparse.Namespace) -> int:
     store = open_store(store_root(args.root))
-    session_id = SessionId(args.session)
-    await store.session(session_id)
-    records = await store.read(session_id)
-    history: list[str] = []
-    effects: list[str] = []
-    for record in records:
-        if record.kind in {Kind.TURN_USER, Kind.TURN_AGENT} or record.kind is Kind.DYN:
-            history.append(str(record.payload.get("text", "")))
-        elif record.kind is Kind.EFFECT:
-            effects.append(f"{record.payload.get('effect_kind')} {record.payload.get('path')}")
-    superseded = {
-        str(record.payload.get("supersedes"))
-        for record in records
-        if record.kind is Kind.PIN and record.payload.get("supersedes")
-    }
-    pins = [
-        str(record.payload.get("text"))
-        for record in records
-        if record.kind is Kind.PIN and str(record.payload.get("pin_id")) not in superseded
-    ]
-    assembled = assemble(
+    assembled = await build_context(
+        store,
+        SessionId(args.session),
+        task=args.task or "",
         tools=args.tools or "",
         identity=args.identity or "",
-        history=history,
-        effects=effects,
-        pins=pins,
-        task=args.task or "",
+        window=args.window,
     )
     print(f"frame_id: {assembled.frame_id}")
-    print(
-        f"история: {len(history)}  эффекты: {len(effects)}  пины: {len(pins)}"
-        f"  символов: {len(assembled.prompt)}"
-    )
+    print(f"символов: {len(assembled.prompt)}  окно: {args.window}")
     if args.print_prompt:
         print(assembled.prompt)
     return EXIT_OK
@@ -314,8 +313,15 @@ def build_parser() -> argparse.ArgumentParser:
     line.add_argument("session")
     line.add_argument("--tip")
 
+    note = sub.add_parser("note", help="улучшить выжимку турна")
+    note.add_argument("session")
+    note.add_argument("--turn", required=True)
+    note.add_argument("--text", required=True)
+    note.add_argument("--client-id", required=True)
+
     context = sub.add_parser("context", help="собрать контекст сессии")
     context.add_argument("session")
+    context.add_argument("--window", type=int, default=DEFAULT_WINDOW)
     context.add_argument("--task", default="")
     context.add_argument("--tools", default="")
     context.add_argument("--identity", default="")
@@ -337,6 +343,7 @@ HANDLERS = {
     ("pin", "add"): _cmd_pin_add,
     ("pin", "list"): _cmd_pin_list,
     ("turn", "add"): _cmd_turn_add,
+    ("note", None): _cmd_note,
     ("line", None): _cmd_line,
     ("context", None): _cmd_context,
     ("verify", None): _cmd_verify,
