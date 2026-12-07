@@ -256,6 +256,7 @@ forbidden_modules = [
 ignore_imports = [
     # >>> contracts:generated rule5
     "larstore.delta.public.resolver -> larstore.delta._internal.store",
+    "larstore.delta.public.resolver -> larstore.delta._internal.summaries",
     "larstore.sigma.public.resolver -> larstore.sigma._internal.setup",
     # <<< contracts:generated rule5
 ]

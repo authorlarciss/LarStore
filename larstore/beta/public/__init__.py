@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from larstore.beta.public.attachments import attach_summary as attach_summary
 from larstore.beta.public.build import DEFAULT_WINDOW as DEFAULT_WINDOW
 from larstore.beta.public.build import build_context as build_context
 from larstore.beta.public.context import CONTEXT_FORMAT_VERSION as CONTEXT_FORMAT_VERSION
@@ -26,6 +27,7 @@ from larstore.beta.public.turns import next_branch as next_branch
 from larstore.beta.public.verify import verify as verify
 
 __all__ = [
+    "attach_summary",
     "DEFAULT_WINDOW",
     "MAX_AGENT_SUMMARY",
     "build_context",

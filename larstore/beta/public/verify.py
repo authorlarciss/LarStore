@@ -80,6 +80,7 @@ def verify(
     problems.extend(_check_dyn(dyns, turns))
     problems.extend(_check_coverage(session, dyns, turns))
     problems.extend(_check_alternation(turns))
+    problems.extend(_check_attachments(records, turns))
     problems.extend(_check_pins(pins, context))
     return tuple(problems)
 
@@ -161,6 +162,28 @@ def _check_alternation(turns: dict[str, Turn]) -> list[Problem]:
                 _problem(
                     ProblemKind.TURN_ALTERNATION,
                     f"{turn.id} ({turn.author}) после {parent.id} ({parent.author})",
+                )
+            )
+    return problems
+
+
+def _check_attachments(records: Sequence[LogRecord], turns: dict[str, Turn]) -> list[Problem]:
+    """Привязка ссылается на существующий турн и на непустую выжимку."""
+    problems: list[Problem] = []
+    for record in records:
+        if record.kind is not Kind.ATTACHMENT:
+            continue
+        payload = record.payload
+        summary_id = str(payload.get("summary_id") or "")
+        before = str(payload.get("before_turn") or "")
+        if not summary_id:
+            problems.append(
+                _problem(ProblemKind.BAD_PAYLOAD, f"attachment {record.seq}: нет summary_id")
+            )
+        if before not in turns:
+            problems.append(
+                _problem(
+                    ProblemKind.BAD_PAYLOAD, f"attachment {record.seq}: {before} не существует"
                 )
             )
     return problems

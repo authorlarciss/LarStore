@@ -11,6 +11,7 @@ from larstore.delta.public.interfaces import IIndex as IIndex
 from larstore.delta.public.interfaces import IIndexFactory as IIndexFactory
 from larstore.delta.public.interfaces import IStore as IStore
 from larstore.delta.public.interfaces import IStoreFactory as IStoreFactory
+from larstore.delta.public.interfaces import ISummaries as ISummaries
 from larstore.delta.public.payloads import dyn_from as dyn_from
 from larstore.delta.public.payloads import dyn_payload as dyn_payload
 from larstore.delta.public.payloads import effect_from as effect_from
@@ -23,6 +24,7 @@ from larstore.delta.public.payloads import turn_from as turn_from
 from larstore.delta.public.payloads import turn_payload as turn_payload
 from larstore.delta.public.resolver import open_index as open_index
 from larstore.delta.public.resolver import open_store as open_store
+from larstore.delta.public.resolver import open_summaries as open_summaries
 
 __all__ = [
     "dyn_from",
@@ -37,6 +39,8 @@ __all__ = [
     "turn_payload",
     "IIndex",
     "IIndexFactory",
+    "ISummaries",
+    "ISummaries",
     "IStore",
     "IStoreFactory",
     "LeaseMismatchError",
@@ -46,4 +50,5 @@ __all__ = [
     "UnknownSessionError",
     "open_index",
     "open_store",
+    "open_summaries",
 ]

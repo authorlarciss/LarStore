@@ -18,6 +18,8 @@ from larstore.psi.contracts.alpha import (
     Session,
     SessionId,
     StoreConfig,
+    Summary,
+    SummaryId,
 )
 
 
@@ -64,6 +66,16 @@ class IIndex(Protocol):
     def rebuild(self) -> int:
         """Пересобрать индекс из логов; вернуть число сессий."""
         ...
+
+
+class ISummaries(Protocol):
+    """Склад выжимок диапазона: живёт вне сессий (ADR-0017)."""
+
+    async def save(self, summary: Summary) -> None: ...
+
+    async def get(self, summary_id: SummaryId) -> Summary: ...
+
+    async def list(self) -> tuple[Summary, ...]: ...
 
 
 class IStoreFactory(Protocol):

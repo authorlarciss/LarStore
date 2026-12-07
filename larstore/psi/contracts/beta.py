@@ -9,6 +9,7 @@ from larstore.beta.public import acquire as acquire
 from larstore.beta.public import add_pin as add_pin
 from larstore.beta.public import add_turn as add_turn
 from larstore.beta.public import assemble as assemble
+from larstore.beta.public import attach_summary as attach_summary
 from larstore.beta.public import build_context as build_context
 from larstore.beta.public import canonical as canonical
 from larstore.beta.public import frame_id as frame_id
@@ -26,6 +27,7 @@ from larstore.beta.public import verify_session as verify_session
 from larstore.beta.public import write_summary as write_summary
 
 __all__ = [
+    "attach_summary",
     "DEFAULT_WINDOW",
     "MAX_AGENT_SUMMARY",
     "build_context",

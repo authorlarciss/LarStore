@@ -33,6 +33,9 @@ from larstore.alpha.public.session import SessionId as SessionId
 from larstore.alpha.public.store import STORE_SCHEMA_VERSION as STORE_SCHEMA_VERSION
 from larstore.alpha.public.store import StoreConfig as StoreConfig
 from larstore.alpha.public.store import StoreId as StoreId
+from larstore.alpha.public.summary import Snapshot as Snapshot
+from larstore.alpha.public.summary import Summary as Summary
+from larstore.alpha.public.summary import SummaryId as SummaryId
 from larstore.alpha.public.turn import Turn as Turn
 from larstore.alpha.public.turn import TurnAuthor as TurnAuthor
 from larstore.alpha.public.turn import TurnId as TurnId
@@ -62,7 +65,10 @@ __all__ = [
     "STORE_SCHEMA_VERSION",
     "Session",
     "SessionId",
+    "Snapshot",
     "StoreConfig",
+    "Summary",
+    "SummaryId",
     "StoreId",
     "Turn",
     "TurnAuthor",

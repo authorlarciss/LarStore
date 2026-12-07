@@ -30,8 +30,11 @@ from larstore.alpha.public import Problem as Problem
 from larstore.alpha.public import ProblemKind as ProblemKind
 from larstore.alpha.public import Session as Session
 from larstore.alpha.public import SessionId as SessionId
+from larstore.alpha.public import Snapshot as Snapshot
 from larstore.alpha.public import StoreConfig as StoreConfig
 from larstore.alpha.public import StoreId as StoreId
+from larstore.alpha.public import Summary as Summary
+from larstore.alpha.public import SummaryId as SummaryId
 from larstore.alpha.public import Turn as Turn
 from larstore.alpha.public import TurnAuthor as TurnAuthor
 from larstore.alpha.public import TurnId as TurnId
@@ -61,7 +64,10 @@ __all__ = [
     "STORE_SCHEMA_VERSION",
     "Session",
     "SessionId",
+    "Snapshot",
     "StoreConfig",
+    "Summary",
+    "SummaryId",
     "StoreId",
     "Turn",
     "TurnAuthor",

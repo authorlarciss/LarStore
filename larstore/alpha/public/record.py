@@ -27,6 +27,7 @@ class Kind(StrEnum):
     DYN = "dyn"
     PIN = "pin"
     EFFECT = "effect"
+    ATTACHMENT = "attachment"
     LEASE = "lease"
     ERROR = "error"
 
