@@ -163,6 +163,7 @@ modules = [
 ignore_imports = [
     # >>> contracts:generated rule2
     "larstore.psi.contracts.** -> larstore.alpha.**",
+    "larstore.psi.contracts.** -> larstore.delta.**",
     "larstore.psi.contracts.** -> larstore.sigma.**",
     "larstore.psi.contracts.** -> larstore.mu.**",
     # <<< contracts:generated rule2
@@ -249,6 +250,7 @@ forbidden_modules = [
 # Блок генерируется: `make contracts` (eta/sync_contracts.py, ADR-0007).
 ignore_imports = [
     # >>> contracts:generated rule5
+    "larstore.delta.public.resolver -> larstore.delta._internal.store",
     "larstore.sigma.public.resolver -> larstore.sigma._internal.setup",
     # <<< contracts:generated rule5
 ]

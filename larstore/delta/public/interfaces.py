@@ -1,0 +1,46 @@
+"""Порт хранилища: то, чем пользуются клиенты.
+
+Методы `async` — конвенция экосистемы; реализация может быть синхронной
+внутри. Порт не знает ни про файлы, ни про SQLite: это дело `delta`.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Protocol
+
+from larstore.psi.contracts.alpha import Kind, LogRecord, Session, SessionId, StoreConfig
+
+
+class IStore(Protocol):
+    """Хранилище сессий."""
+
+    async def setup(self, *, now: datetime, store_id: str | None = None) -> StoreConfig: ...
+
+    def config(self) -> StoreConfig: ...
+
+    async def create_session(self, session: Session) -> LogRecord: ...
+
+    async def sessions(self) -> tuple[Session, ...]: ...
+
+    async def session(self, session_id: SessionId) -> Session: ...
+
+    async def append(
+        self,
+        session_id: SessionId,
+        kind: Kind,
+        payload: dict[str, Any],
+        *,
+        at: datetime,
+    ) -> LogRecord: ...
+
+    async def read(self, session_id: SessionId) -> tuple[LogRecord, ...]: ...
+
+    def rebuild_index(self) -> int: ...
+
+
+class IStoreFactory(Protocol):
+    """Создание хранилища по корню каталога."""
+
+    def __call__(self, root: Path) -> IStore: ...

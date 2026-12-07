@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from larstore.alpha.public import SCHEMA_VERSION as SCHEMA_VERSION
+from larstore.alpha.public import STORE_SCHEMA_VERSION as STORE_SCHEMA_VERSION
 from larstore.alpha.public import Budget as Budget
 from larstore.alpha.public import ClientId as ClientId
 from larstore.alpha.public import ContextMode as ContextMode
@@ -14,12 +16,16 @@ from larstore.alpha.public import DynTurn as DynTurn
 from larstore.alpha.public import Effect as Effect
 from larstore.alpha.public import EffectId as EffectId
 from larstore.alpha.public import EffectKind as EffectKind
+from larstore.alpha.public import Kind as Kind
 from larstore.alpha.public import Lease as Lease
+from larstore.alpha.public import LogRecord as LogRecord
 from larstore.alpha.public import Pin as Pin
 from larstore.alpha.public import PinAuthor as PinAuthor
 from larstore.alpha.public import PinId as PinId
 from larstore.alpha.public import Session as Session
 from larstore.alpha.public import SessionId as SessionId
+from larstore.alpha.public import StoreConfig as StoreConfig
+from larstore.alpha.public import StoreId as StoreId
 from larstore.alpha.public import Turn as Turn
 from larstore.alpha.public import TurnAuthor as TurnAuthor
 from larstore.alpha.public import TurnId as TurnId
@@ -31,14 +37,20 @@ __all__ = [
     "DynId",
     "DynTurn",
     "Effect",
+    "Kind",
+    "LogRecord",
     "EffectId",
     "EffectKind",
     "Lease",
     "Pin",
     "PinAuthor",
     "PinId",
+    "SCHEMA_VERSION",
+    "STORE_SCHEMA_VERSION",
     "Session",
     "SessionId",
+    "StoreConfig",
+    "StoreId",
     "Turn",
     "TurnAuthor",
     "TurnId",
