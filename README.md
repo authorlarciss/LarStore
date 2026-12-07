@@ -29,4 +29,5 @@
 `0.1.0` — каркас форка; схема и API появляются в следующих коммитах.
 
 Спецификация модели: [`lambda/MODEL.md`](lambda/MODEL.md).
+План и очередь работ: [`lambda/ROADMAP.md`](lambda/ROADMAP.md).
 Проект создан на [BaseLar](https://github.com/authorlarciss/BaseLar) (MIT).
