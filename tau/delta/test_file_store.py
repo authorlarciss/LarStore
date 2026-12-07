@@ -85,7 +85,7 @@ async def test_rebuild_index_matches_log(tmp_path: Path) -> None:
     await store.setup(now=NOW)
     await store.create_session(make_session())
     await store.append(S1, alpha.Kind.PIN, {"text": "правило"}, at=NOW)
-    assert store.rebuild_index() == 1
+    assert store.rebuild() == 1
     connection = sqlite3.connect(tmp_path / "index.sqlite3")
     try:
         rows = connection.execute("select count(*) from records").fetchone()

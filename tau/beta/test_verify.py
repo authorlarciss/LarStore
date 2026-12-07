@@ -9,7 +9,7 @@ import pytest
 
 from larstore.alpha import public as alpha
 from larstore.beta.public import assemble, verify
-from larstore.beta.public.payloads import dyn_payload, pin_payload, turn_payload
+from larstore.psi.contracts.delta import dyn_payload, pin_payload, turn_payload
 
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
 S1 = alpha.SessionId("s_1")

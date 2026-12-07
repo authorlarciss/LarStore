@@ -1,7 +1,8 @@
-"""Порт хранилища: то, чем пользуются клиенты.
+"""Порты хранилища: то, чем пользуются клиенты.
 
-Методы `async` — конвенция экосистемы; реализация может быть синхронной
-внутри. Порт не знает ни про файлы, ни про SQLite: это дело `delta`.
+`IStore` — данные сессий и лог. `IIndex` — производный индекс, который можно
+пересобрать: клиенту он нужен только для сверки, а не для чтения истории.
+Методы `async` — конвенция экосистемы; реализация может быть синхронной внутри.
 """
 
 from __future__ import annotations
@@ -11,11 +12,9 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from larstore.psi.contracts.alpha import (
-    ClientId,
     Kind,
     Lease,
     LogRecord,
-    Problem,
     Session,
     SessionId,
     StoreConfig,
@@ -23,7 +22,7 @@ from larstore.psi.contracts.alpha import (
 
 
 class IStore(Protocol):
-    """Хранилище сессий."""
+    """Хранилище сессий: манифесты, лог, примитивы захвата."""
 
     async def setup(self, *, now: datetime, store_id: str | None = None) -> StoreConfig: ...
 
@@ -46,40 +45,34 @@ class IStore(Protocol):
 
     async def read(self, session_id: SessionId) -> tuple[LogRecord, ...]: ...
 
-    async def acquire(
-        self,
-        session_id: SessionId,
-        *,
-        client_id: ClientId,
-        host: str,
-        pid: int,
-        now: datetime,
-        ttl_seconds: int = 300,
-        force: bool = False,
-    ) -> Lease: ...
-
     def lease(self, session_id: SessionId) -> Lease | None: ...
 
-    async def heartbeat(
-        self, session_id: SessionId, *, client_id: ClientId, now: datetime
-    ) -> Lease: ...
+    def put_lease(self, session_id: SessionId, lease: Lease, *, exclusive: bool) -> bool:
+        """Записать захват; при `exclusive` вернуть `False`, если уже занято."""
+        ...
 
-    async def release(
-        self, session_id: SessionId, *, client_id: ClientId, now: datetime
-    ) -> None: ...
+    def drop_lease(self, session_id: SessionId) -> None: ...
 
-    async def verify_session(
-        self,
-        session_id: SessionId,
-        *,
-        context: str | None = None,
-        now: datetime | None = None,
-    ) -> tuple[Problem, ...]: ...
 
-    def rebuild_index(self) -> int: ...
+class IIndex(Protocol):
+    """Производный индекс: пересобираем и сверяем, но не читаем историю."""
+
+    def records(self, session_id: SessionId) -> int | None:
+        """Сколько записей сессии видит индекс; `None` — индекса нет."""
+        ...
+
+    def rebuild(self) -> int:
+        """Пересобрать индекс из логов; вернуть число сессий."""
+        ...
 
 
 class IStoreFactory(Protocol):
     """Создание хранилища по корню каталога."""
 
     def __call__(self, root: Path) -> IStore: ...
+
+
+class IIndexFactory(Protocol):
+    """Создание индекса по корню каталога."""
+
+    def __call__(self, root: Path) -> IIndex: ...

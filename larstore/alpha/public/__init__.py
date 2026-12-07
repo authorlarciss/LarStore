@@ -7,7 +7,6 @@
 
 from __future__ import annotations
 
-from larstore.alpha.public.context import CONTEXT_FORMAT_VERSION as CONTEXT_FORMAT_VERSION
 from larstore.alpha.public.context import Assembled as Assembled
 from larstore.alpha.public.context import Problem as Problem
 from larstore.alpha.public.context import ProblemKind as ProblemKind
@@ -18,6 +17,7 @@ from larstore.alpha.public.effect import EffectId as EffectId
 from larstore.alpha.public.effect import EffectKind as EffectKind
 from larstore.alpha.public.lease import ClientId as ClientId
 from larstore.alpha.public.lease import Lease as Lease
+from larstore.alpha.public.lease import LeaseEvent as LeaseEvent
 from larstore.alpha.public.pin import Pin as Pin
 from larstore.alpha.public.pin import PinAuthor as PinAuthor
 from larstore.alpha.public.pin import PinId as PinId
@@ -36,7 +36,6 @@ from larstore.alpha.public.turn import TurnAuthor as TurnAuthor
 from larstore.alpha.public.turn import TurnId as TurnId
 
 __all__ = [
-    "CONTEXT_FORMAT_VERSION",
     "Assembled",
     "Problem",
     "ProblemKind",
@@ -51,6 +50,7 @@ __all__ = [
     "EffectId",
     "EffectKind",
     "Lease",
+    "LeaseEvent",
     "Pin",
     "PinAuthor",
     "PinId",

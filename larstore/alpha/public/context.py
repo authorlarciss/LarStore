@@ -11,9 +11,6 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-#: Версия канонической сериализации контекста. `ctx-1` — первый формат.
-CONTEXT_FORMAT_VERSION = "ctx-1"
-
 
 class ProblemKind(StrEnum):
     """Вид нарушения инварианта (ADR-0013)."""

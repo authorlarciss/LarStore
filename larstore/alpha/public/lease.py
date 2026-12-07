@@ -8,11 +8,21 @@ heartbeat; протухший lease можно перехватить, но пе
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 from typing import NewType
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ClientId = NewType("ClientId", str)
+
+
+class LeaseEvent(StrEnum):
+    """Событие захвата, попадающее в лог (ADR-0012)."""
+
+    ACQUIRED = "acquired"
+    HEARTBEAT = "heartbeat"
+    RELEASED = "released"
+    TAKEN_OVER = "taken_over"
 
 
 class Lease(BaseModel):

@@ -10,7 +10,10 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Sequence
 
-from larstore.psi.contracts.alpha import CONTEXT_FORMAT_VERSION, Assembled
+from larstore.psi.contracts.alpha import Assembled
+
+#: Версия канонической сериализации контекста: принадлежность оператора.
+CONTEXT_FORMAT_VERSION = "ctx-1"
 
 #: Заголовки блоков. Меняются только вместе с `CONTEXT_FORMAT_VERSION`.
 HEADER = "# " + CONTEXT_FORMAT_VERSION

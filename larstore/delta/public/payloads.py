@@ -11,12 +11,15 @@ from __future__ import annotations
 from typing import Any
 
 from larstore.psi.contracts.alpha import (
+    ClientId,
     DynTurn,
     Effect,
     EffectKind,
+    LeaseEvent,
     LogRecord,
     Pin,
     PinAuthor,
+    Session,
     SessionId,
     Turn,
     TurnAuthor,
@@ -127,3 +130,27 @@ def effect_from(record: LogRecord, session_id: SessionId) -> Effect:
         irreversible=bool(payload.get("irreversible", False)),
         created_at=record.at,
     )
+
+
+def session_payload(session: Session) -> dict[str, Any]:
+    """Payload для `session_created`."""
+    return {
+        "role": session.role,
+        "cwd": session.cwd,
+        "context_mode": str(session.context_mode),
+        "project": session.project,
+        "parent_session": (
+            str(session.parent_session) if session.parent_session is not None else None
+        ),
+    }
+
+
+def lease_payload(
+    event: LeaseEvent, client_id: ClientId, previous: ClientId | None = None
+) -> dict[str, Any]:
+    """Payload для `lease`: одно место для словаря событий."""
+    return {
+        "lease_event": str(event),
+        "client_id": str(client_id),
+        "previous_client_id": str(previous) if previous is not None else None,
+    }

@@ -13,7 +13,6 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Sequence
 
-from larstore.beta.public.payloads import dyn_from, effect_from, pin_from, turn_from
 from larstore.psi.contracts.alpha import (
     DynTurn,
     Kind,
@@ -24,6 +23,7 @@ from larstore.psi.contracts.alpha import (
     Session,
     Turn,
 )
+from larstore.psi.contracts.delta import dyn_from, effect_from, pin_from, turn_from
 
 #: Виды записей, содержащих турн.
 TURN_KINDS = frozenset({Kind.TURN_USER, Kind.TURN_AGENT})

@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-from larstore.alpha.public import CONTEXT_FORMAT_VERSION as CONTEXT_FORMAT_VERSION
 from larstore.alpha.public import SCHEMA_VERSION as SCHEMA_VERSION
 from larstore.alpha.public import STORE_SCHEMA_VERSION as STORE_SCHEMA_VERSION
 from larstore.alpha.public import Assembled as Assembled
@@ -20,6 +19,7 @@ from larstore.alpha.public import EffectId as EffectId
 from larstore.alpha.public import EffectKind as EffectKind
 from larstore.alpha.public import Kind as Kind
 from larstore.alpha.public import Lease as Lease
+from larstore.alpha.public import LeaseEvent as LeaseEvent
 from larstore.alpha.public import LogRecord as LogRecord
 from larstore.alpha.public import Pin as Pin
 from larstore.alpha.public import PinAuthor as PinAuthor
@@ -47,7 +47,7 @@ __all__ = [
     "EffectId",
     "EffectKind",
     "Lease",
-    "CONTEXT_FORMAT_VERSION",
+    "LeaseEvent",
     "Pin",
     "Problem",
     "ProblemKind",

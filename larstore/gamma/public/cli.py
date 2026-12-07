@@ -21,18 +21,21 @@ from larstore.psi.contracts.alpha import (
     ClientId,
     ContextMode,
     Kind,
-    PinAuthor,
+    PinId,
     Problem,
     Session,
     SessionId,
 )
-from larstore.psi.contracts.beta import assemble
+from larstore.psi.contracts.beta import acquire as beta_acquire
+from larstore.psi.contracts.beta import add_pin, assemble, verify_session
+from larstore.psi.contracts.beta import release as beta_release
 from larstore.psi.contracts.delta import (
     LeaseMismatchError,
     SessionBusyError,
     SessionExistsError,
     StoreNotInitializedError,
     UnknownSessionError,
+    open_index,
     open_store,
 )
 
@@ -107,7 +110,8 @@ async def _cmd_session_show(args: argparse.Namespace) -> int:
 
 async def _cmd_acquire(args: argparse.Namespace) -> int:
     store = open_store(store_root(args.root))
-    lease = await store.acquire(
+    lease = await beta_acquire(
+        store,
         SessionId(args.session),
         client_id=ClientId(args.client_id),
         host=os.uname().nodename,
@@ -122,25 +126,24 @@ async def _cmd_acquire(args: argparse.Namespace) -> int:
 
 async def _cmd_release(args: argparse.Namespace) -> int:
     store = open_store(store_root(args.root))
-    await store.release(SessionId(args.session), client_id=ClientId(args.client_id), now=_now())
+    await beta_release(
+        store, SessionId(args.session), client_id=ClientId(args.client_id), now=_now()
+    )
     print("отпущено")
     return EXIT_OK
 
 
 async def _cmd_pin_add(args: argparse.Namespace) -> int:
     store = open_store(store_root(args.root))
-    session_id = SessionId(args.session)
-    lease = store.lease(session_id)
-    if lease is None or lease.client_id != args.client_id:
-        raise LeaseMismatchError("пин можно добавить только держателю lease")
-    payload = {
-        "pin_id": new_id("p"),
-        "text": args.text,
-        "author": str(PinAuthor.USER),
-        "supersedes": args.supersedes,
-    }
-    record = await store.append(session_id, Kind.PIN, payload, at=_now())
-    print(f"пин: {payload['pin_id']}  seq: {record.seq}")
+    pin = await add_pin(
+        store,
+        SessionId(args.session),
+        args.text,
+        client_id=ClientId(args.client_id),
+        now=_now(),
+        supersedes=PinId(args.supersedes) if args.supersedes else None,
+    )
+    print(f"пин: {pin.id}")
     return EXIT_OK
 
 
@@ -167,10 +170,11 @@ async def _cmd_pin_list(args: argparse.Namespace) -> int:
 
 async def _cmd_verify(args: argparse.Namespace) -> int:
     store = open_store(store_root(args.root))
+    index = open_index(store_root(args.root))
     if args.rebuild_index:
-        count = store.rebuild_index()
+        count = index.rebuild()
         print(f"индекс пересобран: сессий {count}")
-    problems = await store.verify_session(SessionId(args.session), now=_now())
+    problems = await verify_session(store, SessionId(args.session), index=index, now=_now())
     print(_render_problems(problems))
     return EXIT_OK if not problems else EXIT_PROBLEMS
 
