@@ -20,6 +20,8 @@ from larstore.beta.public.line import mechanical_excerpt as mechanical_excerpt
 from larstore.beta.public.line import position as position
 from larstore.beta.public.line import turns_from as turns_from
 from larstore.beta.public.pins import add_pin as add_pin
+from larstore.beta.public.range import line_hash as line_hash
+from larstore.beta.public.range import make_range_summary as make_range_summary
 from larstore.beta.public.summaries import MAX_AGENT_SUMMARY as MAX_AGENT_SUMMARY
 from larstore.beta.public.summaries import write_summary as write_summary
 from larstore.beta.public.turns import add_turn as add_turn
@@ -34,6 +36,8 @@ __all__ = [
     "write_summary",
     "add_turn",
     "line",
+    "line_hash",
+    "make_range_summary",
     "line_from",
     "mechanical_excerpt",
     "next_branch",

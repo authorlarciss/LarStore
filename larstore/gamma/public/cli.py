@@ -25,6 +25,7 @@ from larstore.psi.contracts.alpha import (
     Problem,
     Session,
     SessionId,
+    SummaryId,
     TurnAuthor,
     TurnId,
 )
@@ -32,7 +33,9 @@ from larstore.psi.contracts.beta import (
     DEFAULT_WINDOW,
     add_pin,
     add_turn,
+    attach_summary,
     build_context,
+    make_range_summary,
     position,
     verify_session,
     write_summary,
@@ -48,6 +51,7 @@ from larstore.psi.contracts.delta import (
     UnknownSessionError,
     open_index,
     open_store,
+    open_summaries,
 )
 
 DEFAULT_HOME = Path.home() / ".local" / "share" / "lar"
@@ -222,6 +226,94 @@ async def _cmd_line(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+async def _cmd_summary_list(args: argparse.Namespace) -> int:
+    summaries = open_summaries(store_root(args.root))
+    items = await summaries.list()
+    if not items:
+        print("выжимок нет")
+        return EXIT_OK
+    for item in items:
+        turns = " ".join(str(turn) for turn in item.turns)
+        print(f"{item.id}  из {item.source_session}  турнов {len(item.turns)}: {turns}")
+    return EXIT_OK
+
+
+async def _cmd_summary_show(args: argparse.Namespace) -> int:
+    summaries = open_summaries(store_root(args.root))
+    item = await summaries.get(SummaryId(args.summary))
+    print(f"{item.id}  из {item.source_session}  ratio: {item.ratio}")
+    print(f"снимок: tip={item.snapshot.tip} mode={item.snapshot.context_mode}")
+    print(f"турны: {' '.join(str(turn) for turn in item.turns)}")
+    print("---")
+    print(item.text)
+    return EXIT_OK
+
+
+async def _cmd_summary_make(args: argparse.Namespace) -> int:
+    store = open_store(store_root(args.root))
+    summaries = open_summaries(store_root(args.root))
+    session_id = SessionId(args.session)
+    records = await store.read(session_id)
+    turns_line = build_line(records, session_id)
+    wanted = [int(token) for token in args.turns.replace(",", " ").split()]
+    if any(index < 1 or index > len(turns_line) for index in wanted):
+        raise ValueError(f"позиции должны быть в 1..{len(turns_line)}")
+    selected = [turns_line[index - 1].id for index in wanted]
+
+    runner = None
+    if args.runner_cmd:
+
+        async def runner(prompt: str) -> str:  # noqa: ANN202 - замыкание
+            process = await asyncio.create_subprocess_shell(
+                args.runner_cmd,
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            out, err = await process.communicate(prompt.encode())
+            if process.returncode != 0:
+                raise RuntimeError(f"раннер упал: {err.decode()[:200]}")
+            return out.decode()
+
+    summary, prompt = await make_range_summary(
+        store,
+        summaries,
+        session_id,
+        turns=selected,
+        runner=runner,
+        client_id=args.client_id,
+        now=_now(),
+        ratio=args.ratio,
+    )
+    if summary is None:
+        print("--- промпт (раннер не задан, ничего не сохранено) ---")
+        print(prompt)
+        return EXIT_OK
+    print(f"выжимка: {summary.id}  турнов: {len(summary.turns)}")
+    return EXIT_OK
+
+
+async def _cmd_attach(args: argparse.Namespace) -> int:
+    store = open_store(store_root(args.root))
+    session_id = SessionId(args.session)
+    records = await store.read(session_id)
+    turns_line = build_line(records, session_id)
+    index = int(args.before)
+    if index < 1 or index > len(turns_line):
+        raise ValueError(f"позиция должна быть в 1..{len(turns_line)}")
+    await attach_summary(
+        store,
+        session_id,
+        SummaryId(args.summary),
+        before_turn=turns_line[index - 1].id,
+        client_id=args.client_id,
+        now=_now(),
+        detach=args.detach,
+    )
+    print(("отвязано" if args.detach else "привязано") + f": {args.summary}")
+    return EXIT_OK
+
+
 async def _cmd_note(args: argparse.Namespace) -> int:
     store = open_store(store_root(args.root))
     dyn = await write_summary(
@@ -245,6 +337,7 @@ async def _cmd_context(args: argparse.Namespace) -> int:
         tools=args.tools or "",
         identity=args.identity or "",
         window=args.window,
+        summaries=open_summaries(store_root(args.root)),
     )
     print(f"frame_id: {assembled.frame_id}")
     print(f"символов: {len(assembled.prompt)}  окно: {args.window}")
@@ -319,6 +412,26 @@ def build_parser() -> argparse.ArgumentParser:
     note.add_argument("--text", required=True)
     note.add_argument("--client-id", required=True)
 
+    summary = sub.add_parser("summary", help="выжимки диапазона").add_subparsers(
+        dest="summary_command", required=True
+    )
+    summary.add_parser("list", help="список выжимок")
+    show = summary.add_parser("show", help="показать выжимку")
+    show.add_argument("summary")
+    make = summary.add_parser("make", help="сделать выжимку из диапазона")
+    make.add_argument("session")
+    make.add_argument("--turns", required=True, help="позиции через запятую: 1,2,3")
+    make.add_argument("--ratio", type=float)
+    make.add_argument("--client-id", required=True)
+    make.add_argument("--runner-cmd", help="команда-раннер, промпт в stdin")
+
+    attach = sub.add_parser("attach", help="привязать выжимку к сообщению")
+    attach.add_argument("session")
+    attach.add_argument("--summary", required=True)
+    attach.add_argument("--before", required=True, help="позиция сообщения в линии")
+    attach.add_argument("--client-id", required=True)
+    attach.add_argument("--detach", action="store_true")
+
     context = sub.add_parser("context", help="собрать контекст сессии")
     context.add_argument("session")
     context.add_argument("--window", type=int, default=DEFAULT_WINDOW)
@@ -344,6 +457,10 @@ HANDLERS = {
     ("pin", "list"): _cmd_pin_list,
     ("turn", "add"): _cmd_turn_add,
     ("note", None): _cmd_note,
+    ("summary", "list"): _cmd_summary_list,
+    ("summary", "show"): _cmd_summary_show,
+    ("summary", "make"): _cmd_summary_make,
+    ("attach", None): _cmd_attach,
     ("line", None): _cmd_line,
     ("context", None): _cmd_context,
     ("verify", None): _cmd_verify,
@@ -357,6 +474,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         getattr(args, "session_command", None)
         or getattr(args, "pin_command", None)
         or getattr(args, "turn_command", None)
+        or getattr(args, "summary_command", None)
     )
     key = (args.command, sub_command)
     handler = HANDLERS.get(key)

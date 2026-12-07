@@ -17,6 +17,8 @@ from larstore.beta.public import heartbeat as heartbeat
 from larstore.beta.public import is_expired as is_expired
 from larstore.beta.public import line as line
 from larstore.beta.public import line_from as line_from
+from larstore.beta.public import line_hash as line_hash
+from larstore.beta.public import make_range_summary as make_range_summary
 from larstore.beta.public import mechanical_excerpt as mechanical_excerpt
 from larstore.beta.public import next_branch as next_branch
 from larstore.beta.public import position as position
@@ -34,6 +36,8 @@ __all__ = [
     "write_summary",
     "add_turn",
     "line",
+    "line_hash",
+    "make_range_summary",
     "line_from",
     "mechanical_excerpt",
     "next_branch",

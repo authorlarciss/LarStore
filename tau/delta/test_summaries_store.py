@@ -11,8 +11,8 @@ import pytest
 from larstore.alpha import public as alpha
 from larstore.beta.public import acquire, add_turn, attach_summary, verify
 from larstore.delta._internal.store import FileStore
-from larstore.delta._internal.summaries import FileSummaries, UnknownSummaryError
-from larstore.delta.public.errors import LeaseMismatchError
+from larstore.delta._internal.summaries import FileSummaries
+from larstore.delta.public.errors import LeaseMismatchError, UnknownSummaryError
 
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
 S1 = alpha.SessionId("s_1")

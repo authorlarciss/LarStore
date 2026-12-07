@@ -15,6 +15,7 @@ from larstore.delta.public import SessionBusyError as SessionBusyError
 from larstore.delta.public import SessionExistsError as SessionExistsError
 from larstore.delta.public import StoreNotInitializedError as StoreNotInitializedError
 from larstore.delta.public import UnknownSessionError as UnknownSessionError
+from larstore.delta.public import UnknownSummaryError as UnknownSummaryError
 from larstore.delta.public import dyn_from as dyn_from
 from larstore.delta.public import dyn_payload as dyn_payload
 from larstore.delta.public import effect_from as effect_from
@@ -50,6 +51,7 @@ __all__ = [
     "SessionExistsError",
     "StoreNotInitializedError",
     "UnknownSessionError",
+    "UnknownSummaryError",
     "open_index",
     "open_store",
     "open_summaries",

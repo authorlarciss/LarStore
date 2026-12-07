@@ -12,6 +12,7 @@ import tomllib
 from datetime import datetime
 from pathlib import Path
 
+from larstore.delta.public.errors import UnknownSummaryError
 from larstore.psi.contracts.alpha import (
     ContextMode,
     SessionId,
@@ -23,10 +24,6 @@ from larstore.psi.contracts.alpha import (
 
 SUMMARIES_DIRNAME = "summaries"
 SUMMARY_SUFFIX = ".toml"
-
-
-class UnknownSummaryError(RuntimeError):
-    """Выжимки нет в складе."""
 
 
 def _toml(value: object) -> str:

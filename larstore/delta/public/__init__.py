@@ -7,6 +7,7 @@ from larstore.delta.public.errors import SessionBusyError as SessionBusyError
 from larstore.delta.public.errors import SessionExistsError as SessionExistsError
 from larstore.delta.public.errors import StoreNotInitializedError as StoreNotInitializedError
 from larstore.delta.public.errors import UnknownSessionError as UnknownSessionError
+from larstore.delta.public.errors import UnknownSummaryError as UnknownSummaryError
 from larstore.delta.public.interfaces import IIndex as IIndex
 from larstore.delta.public.interfaces import IIndexFactory as IIndexFactory
 from larstore.delta.public.interfaces import IStore as IStore
@@ -48,6 +49,7 @@ __all__ = [
     "SessionExistsError",
     "StoreNotInitializedError",
     "UnknownSessionError",
+    "UnknownSummaryError",
     "open_index",
     "open_store",
     "open_summaries",

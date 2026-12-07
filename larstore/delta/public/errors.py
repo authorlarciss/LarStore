@@ -39,3 +39,7 @@ class SessionBusyError(RuntimeError):
 
 class LeaseMismatchError(RuntimeError):
     """Lease принадлежит другому клиенту или отсутствует."""
+
+
+class UnknownSummaryError(RuntimeError):
+    """Выжимки нет в складе."""

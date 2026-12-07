@@ -177,3 +177,121 @@ def test_line_on_empty_session(tmp_path: Path, capsys: pytest.CaptureFixture[str
     capsys.readouterr()
     assert run(tmp_path, "line", "s_x") == 0
     assert "турнов нет" in capsys.readouterr().out
+
+
+def _dialog(tmp_path: Path) -> None:
+    run(tmp_path, "init")
+    run(tmp_path, "session", "new", "--role", "work", "--cwd", str(tmp_path), "--id", "s_x")
+    run(tmp_path, "acquire", "s_x", "--client-id", CLIENT)
+    run(tmp_path, "turn", "add", "s_x", "--text", "без таблиц")
+    run(tmp_path, "turn", "add", "s_x", "--text", "ок", "--author", "agent", "--frame", "ctx-1@a")
+    run(tmp_path, "turn", "add", "s_x", "--text", "теперь отчёт")
+
+
+def test_summary_list_empty(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    run(tmp_path, "init")
+    capsys.readouterr()
+    assert run(tmp_path, "summary", "list") == 0
+    assert "выжимок нет" in capsys.readouterr().out
+
+
+def test_summary_make_dry_run(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _dialog(tmp_path)
+    capsys.readouterr()
+    assert run(tmp_path, "summary", "make", "s_x", "--turns", "1,2", "--client-id", CLIENT) == 0
+    output = capsys.readouterr().out
+    assert "раннер не задан" in output
+    assert "Сожми выделенные сообщения" in output
+
+
+def test_summary_make_with_runner_then_show(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _dialog(tmp_path)
+    code = run(
+        tmp_path,
+        "summary",
+        "make",
+        "s_x",
+        "--turns",
+        "1,2",
+        "--ratio",
+        "0.3",
+        "--client-id",
+        CLIENT,
+        "--runner-cmd",
+        "cat >/dev/null; echo 'решили: без таблиц'",
+    )
+    assert code == 0
+    assert "выжимка:" in capsys.readouterr().out
+    assert run(tmp_path, "summary", "list") == 0
+    listed = capsys.readouterr().out
+    assert "турнов 2" in listed
+    summary_id = listed.split()[0]
+    assert run(tmp_path, "summary", "show", summary_id) == 0
+    assert "решили: без таблиц" in capsys.readouterr().out
+
+
+def test_attach_and_detach_change_context(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _dialog(tmp_path)
+    run(
+        tmp_path,
+        "summary",
+        "make",
+        "s_x",
+        "--turns",
+        "1,2",
+        "--client-id",
+        CLIENT,
+        "--runner-cmd",
+        "cat >/dev/null; echo 'решили: без таблиц'",
+    )
+    capsys.readouterr()
+    run(tmp_path, "summary", "list")
+    summary_id = capsys.readouterr().out.split()[0]
+
+    assert (
+        run(
+            tmp_path,
+            "attach",
+            "s_x",
+            "--summary",
+            summary_id,
+            "--before",
+            "3",
+            "--client-id",
+            CLIENT,
+        )
+        == 0
+    )
+    capsys.readouterr()
+    run(tmp_path, "context", "s_x", "--task", "x", "--print-prompt")
+    assert "--- выжимка" in capsys.readouterr().out
+
+    assert (
+        run(
+            tmp_path,
+            "attach",
+            "s_x",
+            "--summary",
+            summary_id,
+            "--before",
+            "3",
+            "--client-id",
+            CLIENT,
+            "--detach",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    run(tmp_path, "context", "s_x", "--task", "x", "--print-prompt")
+    assert "--- выжимка" not in capsys.readouterr().out
+
+
+def test_summary_turns_out_of_range(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _dialog(tmp_path)
+    capsys.readouterr()
+    assert run(tmp_path, "summary", "make", "s_x", "--turns", "9", "--client-id", CLIENT) == 2
+    assert "ошибка" in capsys.readouterr().err
